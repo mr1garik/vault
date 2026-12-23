@@ -764,6 +764,8 @@ function renderRail() {
 async function selectCat(cat) {
   BR.cat = cat; BR.q = ''; $('#brSearch').value = '';
   BR.filter = { year: null, month: null, day: null, place: null };
+  const _sb = document.querySelector('#browse .search');  // у app-data своё поле поиска — прячем дублирующее шапочное
+  if (_sb) _sb.classList.toggle('hide', cat === 'appdata');
   const _sc = $('#brScroll');
   if (_sc) { _sc.classList.remove('cat-in'); void _sc.offsetWidth; _sc.classList.add('cat-in'); }
   $('#brCatTitle').textContent = catTitle(cat);
@@ -1152,9 +1154,11 @@ function renderPasswords() {
       <div class="pw-secret">${pw}</div>
     </div>`;
   };
-  let html = `<div class="pw-actions"><button class="btn sm ghost" id="pwExport">${ICON_DL}${t('pw_export')}</button></div>`;
-  if (items.length) html += `<div class="pw-sec">${t('pw_sites')}</div><div class="pw-list">${items.map((r) => row(r, ICON.key)).join('')}</div>`;
-  if (wifi.length) html += `<div class="pw-sec">${t('pw_wifi')}</div><div class="pw-list">${wifi.map((r) => row(r, ICON_WIFI)).join('')}</div>`;
+  const exportBtn = `<button class="btn sm ghost" id="pwExport">${ICON_DL}${t('pw_export')}</button>`;
+  const secHead = (label, withBtn) => `<div class="pw-sec${withBtn ? ' pw-sec-head' : ''}"><span>${label}</span>${withBtn ? exportBtn : ''}</div>`;
+  let html = ''; let firstHead = true;
+  if (items.length) { html += secHead(t('pw_sites'), true) + `<div class="pw-list">${items.map((r) => row(r, ICON.key)).join('')}</div>`; firstHead = false; }
+  if (wifi.length) { html += secHead(t('pw_wifi'), firstHead) + `<div class="pw-list">${wifi.map((r) => row(r, ICON_WIFI)).join('')}</div>`; }
   renderRail();
   const scroll = $('#brScroll');
   scroll.innerHTML = html;

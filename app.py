@@ -356,6 +356,33 @@ class Api:
         threading.Thread(target=_work, daemon=True).start()
         return {"started": True, "dest": dest}
 
+    def app_upload(self, bundle, remote_path="/", documents_only=False):
+        """Залить выбранные файлы с компьютера в текущую папку приложения."""
+        if not appdata.available() or not self._dev:
+            return {"error": "Недоступно"}
+        res = self.window.create_file_dialog(webview.OPEN_DIALOG,
+                                             allow_multiple=True)
+        if not res:
+            return {"cancelled": True}
+        files = list(res) if isinstance(res, (list, tuple)) else [res]
+        udid = self._dev.udid
+
+        def _work():
+            self._js("vaultAppUpStart", len(files))
+            try:
+                n = appdata.push_files(
+                    udid, bundle, files, remote_path or "/",
+                    documents_only=bool(documents_only),
+                    on_log=lambda s: self._js("vaultLog", s),
+                    on_progress=lambda i: self._js("vaultAppProgress", i),
+                )
+                self._js("vaultAppUploaded", True, n, remote_path or "/")
+            except Exception as e:  # noqa: BLE001
+                self._js("vaultAppUploaded", False, 0, str(e))
+
+        threading.Thread(target=_work, daemon=True).start()
+        return {"started": True, "count": len(files)}
+
     # --- мост Android -> iPhone -----------------------------------------
     def android_available(self):
         return {"adb": androidmod.available()}

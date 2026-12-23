@@ -218,6 +218,41 @@ def extract_many(udid: str, bundle: str, paths: list, dest: str,
 
 
 # --------------------------------------------------------------------------- #
+#  Заливка файлов В приложение (файловый обмен)
+# --------------------------------------------------------------------------- #
+async def _apush_files(udid, bundle, files, remote_dir, documents_only,
+                       on_log, on_progress):
+    ld, ha = await _aopen(udid, bundle, documents_only)
+    done = {"n": 0}
+    try:
+        base = (remote_dir or "/").rstrip("/")
+        for src in files:
+            name = os.path.basename(src)
+            remote = (base + "/" + name) if base else "/" + name
+            await _maybe(ha.push(src, remote, progress_bar=False))
+            done["n"] += 1
+            if on_log:
+                on_log(name)
+            if on_progress:
+                on_progress(done["n"])
+        return done["n"]
+    finally:
+        await _aclose(ld, ha)
+
+
+def push_files(udid: str, bundle: str, files: list, remote_dir: str = "/",
+               documents_only: bool = False, on_log=None, on_progress=None) -> int:
+    """Залить файлы с компьютера в папку контейнера приложения. Вернуть число файлов.
+
+    Работает для приложений с файловым обменом (UIFileSharingEnabled) — ровно
+    то, что делает «Общие файлы» в iTunes/Finder (например, добавить фильм в
+    плеер или документ в приложение). AFC для контейнера разрешён Apple.
+    """
+    return _run(_apush_files(udid, bundle, list(files or []), remote_dir,
+                             documents_only, on_log, on_progress))
+
+
+# --------------------------------------------------------------------------- #
 #  Заливка медиа в медиатеку iPhone (мост Android -> iPhone)
 # --------------------------------------------------------------------------- #
 #  Пишем в раздел DCIM через штатный com.apple.afc — ровно то, что делают

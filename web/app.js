@@ -104,6 +104,8 @@ const I18N = {
     app_up: 'Вверх', app_dir_empty: 'Папка пуста', app_loading: 'Загрузка…',
     app_extract_all: 'Извлечь всё', app_extract_sel0: 'Извлечь выбранное',
     app_extract_sel_n: 'Извлечь выбранное ({n})', app_folder: 'папка',
+    app_add_files: 'Добавить файлы', app_uploading: 'Загрузка в приложение…',
+    app_uploaded: 'Добавлено в приложение: {n}', app_upload_fail: 'Не удалось добавить файлы',
     ab_title: 'Перенос с Android', ab_sub: 'Фото, видео, файлы и контакты → на iPhone',
     ab_open: 'Открыть', ab_head: 'Перенос с Android на iPhone',
     ab_searching: 'Ищу Android…', ab_no_dev: 'Android не найден',
@@ -193,6 +195,8 @@ const I18N = {
     app_up: 'Up', app_dir_empty: 'Folder is empty', app_loading: 'Loading…',
     app_extract_all: 'Extract all', app_extract_sel0: 'Extract selected',
     app_extract_sel_n: 'Extract selected ({n})', app_folder: 'folder',
+    app_add_files: 'Add files', app_uploading: 'Uploading to app…',
+    app_uploaded: 'Added to app: {n}', app_upload_fail: 'Could not add files',
     ab_title: 'Transfer from Android', ab_sub: 'Photos, video, files & contacts → to iPhone',
     ab_open: 'Open', ab_head: 'Android → iPhone transfer',
     ab_searching: 'Looking for Android…', ab_no_dev: 'No Android found',
@@ -282,6 +286,8 @@ const I18N = {
     app_up: 'Вгору', app_dir_empty: 'Тека порожня', app_loading: 'Завантаження…',
     app_extract_all: 'Видобути все', app_extract_sel0: 'Видобути вибране',
     app_extract_sel_n: 'Видобути вибране ({n})', app_folder: 'тека',
+    app_add_files: 'Додати файли', app_uploading: 'Завантаження у застосунок…',
+    app_uploaded: 'Додано в застосунок: {n}', app_upload_fail: 'Не вдалося додати файли',
     ab_title: 'Перенесення з Android', ab_sub: 'Фото, відео, файли та контакти → на iPhone',
     ab_open: 'Відкрити', ab_head: 'Перенесення Android → iPhone',
     ab_searching: 'Шукаю Android…', ab_no_dev: 'Android не знайдено',
@@ -1289,12 +1295,16 @@ function renderAppBrowse() {
 
   const n = BR.app.sel.size;
   const foot = `<div class="app-foot">
-      <button class="btn sm ghost" id="appExAll">${ICON_DL}${t('app_extract_all')}</button>
-      <button class="btn sm" id="appExSel" ${n ? '' : 'disabled'}>${n ? t('app_extract_sel_n', { n }) : t('app_extract_sel0')}</button>
+      <button class="btn sm ghost" id="appAdd">${ICON_UP}${t('app_add_files')}</button>
+      <div class="app-foot-r">
+        <button class="btn sm ghost" id="appExAll">${ICON_DL}${t('app_extract_all')}</button>
+        <button class="btn sm" id="appExSel" ${n ? '' : 'disabled'}>${n ? t('app_extract_sel_n', { n }) : t('app_extract_sel0')}</button>
+      </div>
     </div>`;
 
   scroll.innerHTML = head + body + foot;
   $('.app-back') && ($('.app-back').onclick = appExitBrowse);
+  $('#appAdd') && ($('#appAdd').onclick = () => appUpload(path));
   scroll.querySelectorAll('.crumb').forEach((c) => c.onclick = () => openAppDir(BR.app.bundle, BR.app.name, c.dataset.p));
   scroll.querySelectorAll('.irow').forEach((row) => {
     row.onclick = (ev) => {
@@ -1321,6 +1331,14 @@ async function appExtract(paths) {
   if (r && r.started) toast(t('app_exporting'));
 }
 
+async function appUpload(path) {
+  const a = api();
+  if (!a) { toast(t('app_uploading')); return; }   // демо — показать реакцию
+  const r = await a.app_upload(BR.app.bundle, path || '/', BR.app.scope === 'docs');
+  if (r && r.cancelled) return;
+  if (r && r.error) toast(r.error, false);          // старт/итог — через vaultApp* колбэки
+}
+
 /* демо-дерево файлов приложения (для предпросмотра без устройства) */
 function demoAppTree(bundle, path) {
   const d = (name, p) => ({ name, path: p, dir: true, size: 0 });
@@ -1342,6 +1360,7 @@ const ICON_EYE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><p
 const ICON_EYE_OFF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 4l16 16M9.5 9.6A2.8 2.8 0 0 0 12 14.8c.8 0 1.5-.3 2-.9M6.3 6.6C3.9 8.1 2.5 12 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1M10 5.7c.6-.1 1.3-.2 2-.2 6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2 2.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 const ICON_COPY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="11" height="12" rx="2.3" stroke="currentColor" stroke-width="1.7"/><path d="M5 15.5V5.3A1.3 1.3 0 0 1 6.3 4h8.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 const ICON_DL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="margin-right:6px"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_UP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="margin-right:6px"><path d="M12 20V9m0 0 4 4m-4-4-4 4M5 5h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICON_WIFI = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M4 9a13 13 0 0 1 16 0M7 12.5a8 8 0 0 1 10 0M10 16a3.5 3.5 0 0 1 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg>';
 
 /* ===== Мост Android → iPhone ===== */
@@ -2058,6 +2077,15 @@ window.vaultAppProgress = (i) => { /* счётчик файлов — виден
 window.vaultAppDone = (ok, n, dest) => {
   if (ok) toast(t('extracted', { n: n, dest: dest }));
   else toast(dest || t('extract_fail'), false);
+};
+window.vaultAppUpStart = (n) => { toast(t('app_uploading')); };
+window.vaultAppUploaded = (ok, n, pth) => {
+  if (ok) {
+    toast(t('app_uploaded', { n: n }));
+    // обновим текущую папку, чтобы увидеть добавленные файлы
+    if (BR.app && BR.app.view === 'browse' && BR.app.bundle)
+      openAppDir(BR.app.bundle, BR.app.name, BR.app.path);
+  } else toast(pth || t('app_upload_fail'), false);
 };
 window.vaultLog = (msg) => log(msg);
 window.vaultDone = (ok, msg) => {

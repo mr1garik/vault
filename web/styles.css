@@ -659,8 +659,9 @@ body{
 .fic{width:34px;height:34px;flex:none;border-radius:9px;display:flex;align-items:center;justify-content:center;
   color:var(--muted);background:var(--subtle)}
 .fic.dir{color:var(--brand)}
-.app-foot{display:flex;gap:10px;justify-content:flex-end;align-items:center;
-  margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.app-foot{display:flex;gap:10px;justify-content:space-between;align-items:center;
+  margin-top:14px;padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.app-foot-r{display:flex;gap:10px;align-items:center}
 
 /* ===== Мост Android → iPhone ===== */
 .andcard{padding:18px 20px}

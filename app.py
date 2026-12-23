@@ -327,6 +327,35 @@ class Api:
         threading.Thread(target=_work, daemon=True).start()
         return {"started": True, "dest": dest}
 
+    def app_extract_sel(self, bundle, paths, documents_only=False):
+        """Извлечь выбранные файлы/папки приложения в одну выбранную папку."""
+        if not appdata.available() or not self._dev:
+            return {"error": "Недоступно"}
+        paths = [p for p in (paths or []) if p]
+        if not paths:
+            return {"error": "Ничего не выбрано"}
+        res = self.window.create_file_dialog(webview.FOLDER_DIALOG)
+        if not res:
+            return {"cancelled": True}
+        dest = res[0] if isinstance(res, (list, tuple)) else res
+        udid = self._dev.udid
+
+        def _work():
+            self._js("vaultAppStart")
+            try:
+                n = appdata.extract_many(
+                    udid, bundle, paths, dest,
+                    documents_only=bool(documents_only),
+                    on_log=lambda s: self._js("vaultLog", s),
+                    on_progress=lambda i: self._js("vaultAppProgress", i),
+                )
+                self._js("vaultAppDone", True, n, dest)
+            except Exception as e:  # noqa: BLE001
+                self._js("vaultAppDone", False, 0, str(e))
+
+        threading.Thread(target=_work, daemon=True).start()
+        return {"started": True, "dest": dest}
+
     # --- мост Android -> iPhone -----------------------------------------
     def android_available(self):
         return {"adb": androidmod.available()}

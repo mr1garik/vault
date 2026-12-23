@@ -636,6 +636,31 @@ body{
 .app-main b{font-size:14px;font-weight:550;color:var(--text)}
 .app-main span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .app-get{flex:none;display:inline-flex;align-items:center}
+.app-row{cursor:pointer;border-radius:10px;transition:background .12s}
+.app-row:hover{background:var(--subtle)}
+.app-row .chev{color:var(--faint);flex:none}
+
+/* поиск приложений */
+.app-search{width:100%;margin-bottom:12px;padding:9px 13px;font-size:13.5px;
+  border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--text);outline:none}
+.app-search:focus{border-color:var(--line-2)}
+
+/* браузер внутри приложения */
+.app-bc{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.app-bc-name{font-size:12.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-back{display:inline-flex;align-items:center;text-decoration:none!important}
+.app-path{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin-bottom:12px;
+  padding-bottom:10px;border-bottom:1px solid var(--line)}
+.app-path .crumb{border:none;background:transparent;color:var(--muted);cursor:pointer;
+  font-size:12.5px;padding:3px 6px;border-radius:6px}
+.app-path .crumb:last-child{color:var(--text);font-weight:600}
+.app-path .crumb:hover{background:var(--subtle);color:var(--text)}
+.app-path .csep{color:var(--faint);font-size:12px}
+.fic{width:34px;height:34px;flex:none;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  color:var(--muted);background:var(--subtle)}
+.fic.dir{color:var(--brand)}
+.app-foot{display:flex;gap:10px;justify-content:flex-end;align-items:center;
+  margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 
 /* ===== Мост Android → iPhone ===== */
 .andcard{padding:18px 20px}

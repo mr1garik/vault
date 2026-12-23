@@ -189,6 +189,34 @@ def extract(udid: str, bundle: str, path: str, dest: str,
                           on_log, on_progress))
 
 
+async def _aextract_many(udid, bundle, paths, dest, documents_only,
+                         on_log, on_progress):
+    ld, ha = await _aopen(udid, bundle, documents_only)
+    count = {"n": 0}
+
+    def _cb(src, dst_):
+        count["n"] += 1
+        if on_log:
+            on_log(src)
+        if on_progress:
+            on_progress(count["n"])
+
+    try:
+        os.makedirs(dest, exist_ok=True)
+        for p in paths:
+            await ha.pull(p or "/", dest, callback=_cb, progress_bar=False)
+        return count["n"]
+    finally:
+        await _aclose(ld, ha)
+
+
+def extract_many(udid: str, bundle: str, paths: list, dest: str,
+                 documents_only: bool = False, on_log=None, on_progress=None) -> int:
+    """Скопировать несколько выбранных файлов/папок приложения в dest рядом друг с другом."""
+    return _run(_aextract_many(udid, bundle, list(paths or []), dest,
+                               documents_only, on_log, on_progress))
+
+
 # --------------------------------------------------------------------------- #
 #  Заливка медиа в медиатеку iPhone (мост Android -> iPhone)
 # --------------------------------------------------------------------------- #

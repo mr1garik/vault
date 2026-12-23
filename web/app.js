@@ -99,7 +99,11 @@ const I18N = {
     app_sharing: 'файловый обмен', app_extract_btn: 'Извлечь данные',
     app_scope_docs: 'Только Documents', app_scope_all: 'Весь контейнер',
     app_exporting: 'Извлечение данных приложения…', apps_empty: 'Приложения не найдены',
-    app_pick_hint: 'Выберите приложение, чтобы извлечь его данные',
+    app_pick_hint: 'Нажмите на приложение, чтобы просмотреть его данные',
+    app_search_ph: 'Поиск приложения…', app_back_apps: 'Все приложения',
+    app_up: 'Вверх', app_dir_empty: 'Папка пуста', app_loading: 'Загрузка…',
+    app_extract_all: 'Извлечь всё', app_extract_sel0: 'Извлечь выбранное',
+    app_extract_sel_n: 'Извлечь выбранное ({n})', app_folder: 'папка',
     ab_title: 'Перенос с Android', ab_sub: 'Фото, видео, файлы и контакты → на iPhone',
     ab_open: 'Открыть', ab_head: 'Перенос с Android на iPhone',
     ab_searching: 'Ищу Android…', ab_no_dev: 'Android не найден',
@@ -184,7 +188,11 @@ const I18N = {
     app_sharing: 'file sharing', app_extract_btn: 'Extract data',
     app_scope_docs: 'Documents only', app_scope_all: 'Whole container',
     app_exporting: 'Extracting app data…', apps_empty: 'No apps found',
-    app_pick_hint: 'Pick an app to extract its data',
+    app_pick_hint: 'Tap an app to browse its data',
+    app_search_ph: 'Search apps…', app_back_apps: 'All apps',
+    app_up: 'Up', app_dir_empty: 'Folder is empty', app_loading: 'Loading…',
+    app_extract_all: 'Extract all', app_extract_sel0: 'Extract selected',
+    app_extract_sel_n: 'Extract selected ({n})', app_folder: 'folder',
     ab_title: 'Transfer from Android', ab_sub: 'Photos, video, files & contacts → to iPhone',
     ab_open: 'Open', ab_head: 'Android → iPhone transfer',
     ab_searching: 'Looking for Android…', ab_no_dev: 'No Android found',
@@ -269,7 +277,11 @@ const I18N = {
     app_sharing: 'файловий обмін', app_extract_btn: 'Видобути дані',
     app_scope_docs: 'Лише Documents', app_scope_all: 'Увесь контейнер',
     app_exporting: 'Видобування даних застосунку…', apps_empty: 'Застосунків не знайдено',
-    app_pick_hint: 'Оберіть застосунок, щоб видобути його дані',
+    app_pick_hint: 'Натисніть застосунок, щоб переглянути його дані',
+    app_search_ph: 'Пошук застосунку…', app_back_apps: 'Усі застосунки',
+    app_up: 'Вгору', app_dir_empty: 'Тека порожня', app_loading: 'Завантаження…',
+    app_extract_all: 'Видобути все', app_extract_sel0: 'Видобути вибране',
+    app_extract_sel_n: 'Видобути вибране ({n})', app_folder: 'тека',
     ab_title: 'Перенесення з Android', ab_sub: 'Фото, відео, файли та контакти → на iPhone',
     ab_open: 'Відкрити', ab_head: 'Перенесення Android → iPhone',
     ab_searching: 'Шукаю Android…', ab_no_dev: 'Android не знайдено',
@@ -526,6 +538,9 @@ function setProgress(pct, speed, done, total) {
 const CHECK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.3 4.3L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CHEV = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="m9.5 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PLAY = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+const CHEV_L = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" style="margin-right:2px"><path d="m14.5 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_FOLDER = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M3 7.5a2 2 0 0 1 2-2h3.6l1.7 2H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+const ICON_FILE = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M6.5 3.5h7L19 9v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V5a1.5 1.5 0 0 1 1.5-1.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13 3.5V9h5.5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
 const BR ={ path: null, date: '', cat: 'photos', q: '',
   items: {}, sel: {}, counts: {}, loaded: {},
   filter: { year: null, month: null, day: null, place: null } };
@@ -665,7 +680,8 @@ async function openBrowse(b) {
   BR.sel = {}; CATS.forEach((c) => { BR.sel[c.key] = new Set(); });
   BR.enc = !!(b && b.encrypted);
   BR.pw = { loaded: false, items: [], wifi: [], shown: new Set() };
-  BR.app = { loaded: false, apps: [], scope: 'all' };
+  BR.app = { loaded: false, apps: [], scope: 'all', q: '',
+    view: 'list', bundle: null, name: '', path: '/', entries: [], sel: new Set() };
   $('#brDate').textContent = BR.date || '—';
   $('#brSearch').value = '';
   // counts for the rail
@@ -1146,6 +1162,7 @@ function demoApps() {
 async function selectAppData() {
   const scroll = $('#brScroll');
   const a = api();
+  BR.app.view = 'list'; BR.app.sel = new Set(); BR.app.bundle = null;  // всегда входим со списка
   if (!a) {  // демо
     BR.app.apps = demoApps(); BR.app.loaded = true;
     return renderAppData();
@@ -1161,42 +1178,163 @@ async function selectAppData() {
   renderAppData();
 }
 
+const _aesc = (s) => (s || '').replace(/[&<>"]/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
 function renderAppData() {
-  const apps = BR.app.apps;
-  $('#brCatSub').textContent = nObjects(apps.length);
-  BR.counts.appdata = apps.length;
+  if (BR.app.view === 'browse') return renderAppBrowse();
+  renderAppList();
+}
+
+/* --- список приложений --- */
+function renderAppList() {
+  const q = (BR.app.q || '').trim().toLowerCase();
+  const all = BR.app.apps;
+  const apps = q ? all.filter((ap) => (ap.name + ' ' + ap.bundle).toLowerCase().includes(q)) : all;
+  $('#brCatSub').textContent = nObjects(all.length);
+  BR.counts.appdata = all.length;
   renderRail();
-  if (!apps.length) { $('#brScroll').innerHTML = emptyState(t('apps_empty')); return; }
-  const esc = (s) => (s || '').replace(/[&<>"]/g, (c) =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const scope = BR.app.scope;
   const toggle = `<div class="app-scope">
     <button class="seg ${scope === 'all' ? 'on' : ''}" data-scope="all">${t('app_scope_all')}</button>
     <button class="seg ${scope === 'docs' ? 'on' : ''}" data-scope="docs">${t('app_scope_docs')}</button>
   </div>`;
-  const list = apps.map((ap) => `
-    <div class="app-row">
-      <div class="app-ic" style="background:${avColor(ap.name)}">${esc(initials(ap.name))}</div>
-      <div class="app-main"><b>${esc(ap.name)}</b><span>${esc(ap.bundle)}${ap.version ? ' · ' + esc(ap.version) : ''}${ap.sharing ? ' · ' + t('app_sharing') : ''}</span></div>
-      <button class="btn sm ghost app-get" data-bundle="${esc(ap.bundle)}">${ICON_DL}${t('app_extract_btn')}</button>
-    </div>`).join('');
+  const search = `<input id="appSearch" class="app-search" type="search" placeholder="${t('app_search_ph')}" value="${_aesc(BR.app.q)}">`;
   const scroll = $('#brScroll');
-  scroll.innerHTML = `<div class="app-head"><span class="app-hint">${t('app_pick_hint')}</span>${toggle}</div><div class="app-list">${list}</div>`;
-  scroll.querySelectorAll('[data-scope]').forEach((b) => b.onclick = () => {
-    BR.app.scope = b.dataset.scope; renderAppData();
-  });
-  scroll.querySelectorAll('.app-get').forEach((b) => b.onclick = () => doAppExtract(b.dataset.bundle));
+  if (!all.length) { scroll.innerHTML = emptyState(t('apps_empty')); return; }
+  const list = apps.map((ap) => `
+    <div class="app-row" data-bundle="${_aesc(ap.bundle)}" data-name="${_aesc(ap.name)}">
+      <div class="app-ic" style="background:${avColor(ap.name)}">${_aesc(initials(ap.name))}</div>
+      <div class="app-main"><b>${_aesc(ap.name)}</b><span>${_aesc(ap.bundle)}${ap.version ? ' · ' + _aesc(ap.version) : ''}${ap.sharing ? ' · ' + t('app_sharing') : ''}</span></div>
+      <button class="btn sm ghost app-get" data-bundle="${_aesc(ap.bundle)}">${ICON_DL}${t('app_extract_btn')}</button>
+      ${CHEV}
+    </div>`).join('') || emptyState(t('empty_found'));
+  scroll.innerHTML = `<div class="app-head"><span class="app-hint">${t('app_pick_hint')}</span>${toggle}</div>${search}<div class="app-list">${list}</div>`;
+  const si = $('#appSearch');
+  if (si) si.oninput = (e) => { BR.app.q = e.target.value; const f = $('#brScroll .app-list'); if (f) renderAppList(); };
+  scroll.querySelectorAll('[data-scope]').forEach((b) => b.onclick = () => { BR.app.scope = b.dataset.scope; renderAppList(); });
+  scroll.querySelectorAll('.app-get').forEach((b) => b.onclick = (e) => { e.stopPropagation(); doAppExtract(b.dataset.bundle); });
+  scroll.querySelectorAll('.app-row').forEach((r) => r.onclick = () => openAppDir(r.dataset.bundle, r.dataset.name, '/'));
   staggerIn();
 }
 
+/* извлечь всё приложение целиком (кнопка в строке) */
 async function doAppExtract(bundle) {
   const a = api();
   if (!a) { toast(t('extracted_demo1')); return; }
-  const docsOnly = BR.app.scope === 'docs';
-  const r = await a.app_extract(bundle, '/', docsOnly);
+  const r = await a.app_extract(bundle, '/', BR.app.scope === 'docs');
   if (r && r.cancelled) return;
   if (r && r.error) { toast(r.error, false); return; }
   if (r && r.started) toast(t('app_exporting'));
+}
+
+/* --- браузер внутри приложения --- */
+async function openAppDir(bundle, name, path) {
+  BR.app.view = 'browse';
+  BR.app.bundle = bundle;
+  if (name) BR.app.name = name;
+  BR.app.path = path || '/';
+  BR.app.entries = null;             // null = идёт загрузка
+  BR.app.sel = new Set();
+  renderAppBrowse();
+  const a = api();
+  let entries;
+  if (!a) { entries = demoAppTree(bundle, BR.app.path); }
+  else {
+    const r = await a.app_browse(bundle, BR.app.path, BR.app.scope === 'docs');
+    if (r && r.error) { BR.app.entries = []; BR.app._err = r.error; return renderAppBrowse(); }
+    entries = (r && r.entries) || [];
+  }
+  if (BR.app.view !== 'browse' || BR.app.path !== (path || '/')) return; // ушли
+  BR.app._err = null;
+  BR.app.entries = entries;
+  renderAppBrowse();
+}
+
+function appExitBrowse() { BR.app.view = 'list'; BR.app.bundle = null; BR.app.entries = []; renderAppList(); }
+
+function renderAppBrowse() {
+  const scroll = $('#brScroll');
+  const path = BR.app.path || '/';
+  $('#brCatSub').textContent = BR.app.name || '';
+  // breadcrumb
+  const parts = path.split('/').filter(Boolean);
+  let acc = '';
+  const crumbs = [`<button class="crumb" data-p="/">${BR.app.name || 'app'}</button>`];
+  parts.forEach((p) => { acc += '/' + p; crumbs.push(`<span class="csep">/</span><button class="crumb" data-p="${_aesc(acc)}">${_aesc(p)}</button>`); });
+  const head = `<div class="app-bc">
+      <button class="textbtn app-back">${CHEV_L}${t('app_back_apps')}</button>
+      <span class="app-bc-name">${_aesc(BR.app.name)}</span>
+    </div>
+    <div class="app-path">${crumbs.join('')}</div>`;
+
+  const entries = BR.app.entries;
+  let body;
+  if (entries === null) {
+    body = skeletonHTML('files');
+  } else if (BR.app._err) {
+    body = emptyState(BR.app._err);
+  } else if (!entries.length) {
+    body = emptyState(t('app_dir_empty'));
+  } else {
+    const sel = BR.app.sel;
+    body = '<div class="ilist">' + entries.map((e) => `
+      <div class="irow ${sel.has(e.path) ? 'sel' : ''}" data-path="${_aesc(e.path)}" data-dir="${e.dir ? 1 : 0}">
+        <span class="ck" data-pick></span>
+        <div class="fic ${e.dir ? 'dir' : ''}">${e.dir ? ICON_FOLDER : ICON_FILE}</div>
+        <div class="main"><b>${_aesc(e.name)}</b><span>${e.dir ? t('app_folder') : fmtSize(e.size || 0)}</span></div>
+        ${e.dir ? CHEV : ''}
+      </div>`).join('') + '</div>';
+  }
+
+  const n = BR.app.sel.size;
+  const foot = `<div class="app-foot">
+      <button class="btn sm ghost" id="appExAll">${ICON_DL}${t('app_extract_all')}</button>
+      <button class="btn sm" id="appExSel" ${n ? '' : 'disabled'}>${n ? t('app_extract_sel_n', { n }) : t('app_extract_sel0')}</button>
+    </div>`;
+
+  scroll.innerHTML = head + body + foot;
+  $('.app-back') && ($('.app-back').onclick = appExitBrowse);
+  scroll.querySelectorAll('.crumb').forEach((c) => c.onclick = () => openAppDir(BR.app.bundle, BR.app.name, c.dataset.p));
+  scroll.querySelectorAll('.irow').forEach((row) => {
+    row.onclick = (ev) => {
+      const p = row.dataset.path;
+      if (ev.target.closest('[data-pick]')) {        // чекбокс — выбрать
+        if (BR.app.sel.has(p)) BR.app.sel.delete(p); else BR.app.sel.add(p);
+        renderAppBrowse(); return;
+      }
+      if (row.dataset.dir === '1') openAppDir(BR.app.bundle, BR.app.name, p);  // папка — войти
+      else { if (BR.app.sel.has(p)) BR.app.sel.delete(p); else BR.app.sel.add(p); renderAppBrowse(); } // файл — выбрать
+    };
+  });
+  $('#appExAll') && ($('#appExAll').onclick = () => appExtract([path]));
+  $('#appExSel') && ($('#appExSel').onclick = () => { if (BR.app.sel.size) appExtract([...BR.app.sel]); });
+  if (entries && entries.length) staggerIn();
+}
+
+async function appExtract(paths) {
+  const a = api();
+  if (!a) { toast(t('extracted_demo1')); return; }
+  const r = await a.app_extract_sel(BR.app.bundle, paths, BR.app.scope === 'docs');
+  if (r && r.cancelled) return;
+  if (r && r.error) { toast(r.error, false); return; }
+  if (r && r.started) toast(t('app_exporting'));
+}
+
+/* демо-дерево файлов приложения (для предпросмотра без устройства) */
+function demoAppTree(bundle, path) {
+  const d = (name, p) => ({ name, path: p, dir: true, size: 0 });
+  const f = (name, p, size) => ({ name, path: p, dir: false, size });
+  const T = {
+    '/': [d('Documents', '/Documents'), d('Library', '/Library'), d('tmp', '/tmp'), f('Info.plist', '/Info.plist', 2048)],
+    '/Documents': [d('media', '/Documents/media'), f('chat.sqlite', '/Documents/chat.sqlite', 48123904), f('export.json', '/Documents/export.json', 324500), f('settings.plist', '/Documents/settings.plist', 8600)],
+    '/Documents/media': [f('IMG_0001.jpg', '/Documents/media/IMG_0001.jpg', 2411724), f('IMG_0002.jpg', '/Documents/media/IMG_0002.jpg', 1988213), f('voice_01.m4a', '/Documents/media/voice_01.m4a', 743210)],
+    '/Library': [d('Preferences', '/Library/Preferences'), d('Caches', '/Library/Caches')],
+    '/Library/Preferences': [f(bundle + '.plist', '/Library/Preferences/' + bundle + '.plist', 5120)],
+    '/Library/Caches': [f('cache.db', '/Library/Caches/cache.db', 10485760)],
+    '/tmp': [],
+  };
+  return T[path || '/'] || [];
 }
 
 /* иконки для паролей/приложений */

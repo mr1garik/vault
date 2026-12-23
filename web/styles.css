@@ -869,4 +869,15 @@ body.no-tools .wrap > .sec-h{display:none}
 .nt-miss{font-size:12px;color:var(--faint);font-family:var(--mono)}
 .nt-actions{display:flex;align-items:center;gap:14px;margin-top:10px}
 
+/* ===== impeccable: браузерные поверхности из палитры (не дефолтные) ===== */
+::selection{background:rgba(10,132,255,.20);color:var(--text)}
+[data-theme="dark"] ::selection{background:rgba(43,148,255,.30);color:var(--text)}
+input,textarea{caret-color:var(--brand)}
+*{scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:999px;
+  border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:var(--faint);background-clip:padding-box}
+
 .hide{display:none!important}

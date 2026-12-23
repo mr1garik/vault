@@ -45,6 +45,41 @@ WEB_DIR = os.path.join(_BASE, "web")
 DEFAULT_BASE = os.path.join(os.path.expanduser("~"), "iPhoneBackups")
 
 
+# --- постоянные настройки (сохраняются между запусками) --------------------
+def _config_dir() -> str:
+    if sys.platform.startswith("win"):
+        root = os.environ.get("APPDATA") or os.path.expanduser("~")
+        return os.path.join(root, "Vault")
+    if sys.platform == "darwin":
+        return os.path.join(os.path.expanduser("~"),
+                            "Library", "Application Support", "Vault")
+    root = os.environ.get("XDG_CONFIG_HOME") or \
+        os.path.join(os.path.expanduser("~"), ".config")
+    return os.path.join(root, "vault")
+
+
+def _config_path() -> str:
+    return os.path.join(_config_dir(), "config.json")
+
+
+def _load_config() -> dict:
+    try:
+        with open(_config_path(), "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except Exception:  # noqa: BLE001  (нет файла / битый json — не беда)
+        return {}
+
+
+def _save_config(cfg: dict) -> None:
+    try:
+        os.makedirs(_config_dir(), exist_ok=True)
+        with open(_config_path(), "w", encoding="utf-8") as fh:
+            json.dump(cfg, fh, ensure_ascii=False, indent=2)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _fmt(n: float) -> str:
     for u in ("Б", "КБ", "МБ", "ГБ"):
         if n < 1024 or u == "ГБ":
@@ -55,7 +90,9 @@ def _fmt(n: float) -> str:
 
 class Api:
     def __init__(self):
-        self.base = DEFAULT_BASE
+        self._cfg = _load_config()
+        saved = self._cfg.get("dest")
+        self.base = saved if isinstance(saved, str) and saved else DEFAULT_BASE
         self.window: webview.Window | None = None
         self.runner = None
         self._dev: imobile.Device | None = None
@@ -112,6 +149,8 @@ class Api:
         res = self.window.create_file_dialog(webview.FOLDER_DIALOG)
         if res:
             self.base = res[0] if isinstance(res, (list, tuple)) else res
+            self._cfg["dest"] = self.base
+            _save_config(self._cfg)          # запомнить между запусками
         return self.base
 
     def delete_backup(self, path):

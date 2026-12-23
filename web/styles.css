@@ -212,14 +212,14 @@ body{
   border-radius:10px;padding:9px 16px;color:var(--text);font-weight:500;text-decoration:none;
   transition:background .15s,border-color .15s}
 #idleBox .actions-row .textbtn svg{color:var(--muted)}
-#idleBox .actions-row .textbtn:hover{background:var(--subtle);opacity:1;border-color:var(--line-2)}
+#idleBox .actions-row .textbtn:hover{background:var(--subtle);opacity:1;border-color:var(--line-2);color:var(--text)}
 .textbtn{background:none;border:0;color:var(--text);font:inherit;
   font-size:14px;font-weight:500;cursor:pointer;padding:6px 2px;
   display:inline-flex;align-items:center;gap:6px;
   text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px;
-  transition:text-decoration-color .15s,opacity .15s}
+  transition:text-decoration-color .15s,color .15s,opacity .15s}
 .textbtn svg{width:16px;height:16px}
-.textbtn:hover{opacity:.7;text-decoration-color:var(--muted)}
+.textbtn:not(.danger):not([disabled]):hover{opacity:1;color:var(--brand);text-decoration-color:var(--brand)}
 .textbtn.muted{color:var(--muted)}
 .textbtn.danger{color:var(--danger);text-decoration-color:transparent}
 .textbtn.danger:hover{text-decoration-color:var(--danger)}
@@ -282,7 +282,7 @@ body{
 .progwrap{display:flex;flex-direction:column;gap:12px}
 .progline{height:5px;border-radius:999px;background:var(--track);overflow:hidden}
 .progline i{display:block;height:100%;border-radius:999px;width:0;position:relative;overflow:hidden;
-  background:var(--accent);transition:width .35s cubic-bezier(.3,.7,.3,1)}
+  background:var(--brand);transition:width .35s cubic-bezier(.3,.7,.3,1)}  /* синий = идёт процесс */
 .progmeta{display:flex;justify-content:space-between;align-items:center;
   font-size:13px;color:var(--muted);font-weight:450}
 .progmeta b{color:var(--text);font-weight:600;font-size:16px;

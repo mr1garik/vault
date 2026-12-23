@@ -342,6 +342,12 @@ body{
   62%{transform:translate(-50%,0) rotate(5deg)}
   78%{transform:translate(-50%,1px) rotate(-2deg)}
   100%{transform:translate(-50%,3px) rotate(0);opacity:.5}}
+#progBox.cancelled .turtle{animation:trTuck 1s ease-in-out 1 both}
+@keyframes trTuck{
+  0%{transform:translate(-50%,0) scale(1,1)}
+  30%{transform:translate(-50%,2px) scale(1.1,.8)}
+  60%{transform:translate(-50%,2px) scale(.9,.9)}
+  100%{transform:translate(-50%,2px) scale(.85,.85);opacity:.72}}
 @keyframes reconPulse{0%,100%{opacity:1}50%{opacity:.45}}
 
 /* ---- Log ---- */

@@ -71,7 +71,7 @@ const I18N = {
     no_backups_t: 'Пока нет копий', no_backups_s: 'Создайте первую резервную копию кнопкой выше.',
     search_ph: 'Поиск в этой категории…', select_all: 'Выбрать все', nothing_sel: 'Ничего не выбрано',
     extract_sel: 'Извлечь выбранное', back: 'Назад',
-    prog_copy: 'Копирование…', prog_restore: 'Восстановление…', prog_done: 'Готово', prog_failed: 'Не удалось', speed: 'Скорость', last: 'последняя',
+    prog_copy: 'Копирование…', prog_restore: 'Восстановление…', prog_done: 'Готово', prog_failed: 'Не удалось', prog_cancelled: 'Отменено', speed: 'Скорость', last: 'последняя',
     left_label: 'Осталось', eta_calc: 'оцениваю время…', u_sec: 'с', u_min: 'мин', u_hr: 'ч',
     reconnect_lost: 'Связь потеряна — жду переподключения…', reconnect_go: 'Продолжаю с места обрыва…',
     objects: 'объектов', of: 'из', selected: 'Выбрано', empty_found: 'Ничего не найдено',
@@ -171,7 +171,7 @@ const I18N = {
     no_backups_t: 'No backups yet', no_backups_s: 'Create your first backup with the button above.',
     search_ph: 'Search in this category…', select_all: 'Select all', nothing_sel: 'Nothing selected',
     extract_sel: 'Extract selected', back: 'Back',
-    prog_copy: 'Copying…', prog_restore: 'Restoring…', prog_done: 'Done', prog_failed: 'Failed', speed: 'Speed', last: 'latest',
+    prog_copy: 'Copying…', prog_restore: 'Restoring…', prog_done: 'Done', prog_failed: 'Failed', prog_cancelled: 'Cancelled', speed: 'Speed', last: 'latest',
     left_label: 'Remaining', eta_calc: 'estimating…', u_sec: 's', u_min: 'min', u_hr: 'h',
     reconnect_lost: 'Connection lost — waiting for device…', reconnect_go: 'Resuming where it stopped…',
     objects: 'items', of: 'of', selected: 'Selected', empty_found: 'Nothing found',
@@ -271,7 +271,7 @@ const I18N = {
     no_backups_t: 'Поки немає копій', no_backups_s: 'Створіть першу резервну копію кнопкою вище.',
     search_ph: 'Пошук у цій категорії…', select_all: 'Вибрати всі', nothing_sel: 'Нічого не вибрано',
     extract_sel: 'Видобути вибране', back: 'Назад',
-    prog_copy: 'Копіювання…', prog_restore: 'Відновлення…', prog_done: 'Готово', prog_failed: 'Не вдалося', speed: 'Швидкість', last: 'остання',
+    prog_copy: 'Копіювання…', prog_restore: 'Відновлення…', prog_done: 'Готово', prog_failed: 'Не вдалося', prog_cancelled: 'Скасовано', speed: 'Швидкість', last: 'остання',
     left_label: 'Залишилось', eta_calc: 'оцінюю час…', u_sec: 'с', u_min: 'хв', u_hr: 'год',
     reconnect_lost: 'Зв’язок втрачено — чекаю на пристрій…', reconnect_go: 'Продовжую з місця обриву…',
     objects: 'об’єктів', of: 'з', selected: 'Вибрано', empty_found: 'Нічого не знайдено',
@@ -2074,7 +2074,7 @@ function wire() {
   $('#ntRetry') && ($('#ntRetry').onclick = () => refresh());
   $('#ntHelp') && ($('#ntHelp').onclick = () => { const a = api(); if (a && a.open_url) a.open_url('https://github.com/mr1garik/vault#readme'); });
   $('#btnBackup') && ($('#btnBackup').onclick = startBackup);
-  $('#btnCancel') && ($('#btnCancel').onclick = () => { const a = api(); if (a) a.cancel(); });
+  $('#btnCancel') && ($('#btnCancel').onclick = (e) => { CANCELLING = true; if (e.currentTarget) e.currentTarget.disabled = true; const a = api(); if (a) a.cancel(); });
   $('#btnChooseDir') && ($('#btnChooseDir').onclick = chooseDir);
   $('#btnRestore') && ($('#btnRestore').onclick = () => doRestore(STATE.backups[0]));
   $('#btnView') && ($('#btnView').onclick = () => openBrowse(STATE.backups[0]));
@@ -2140,7 +2140,8 @@ window.vaultStart = (mode) => {
   showProgress(true);
   const title = mode === 'restore' ? t('prog_restore') : t('prog_copy');
   $('#progTitle').textContent = title;
-  const box = $('#progBox'); if (box) box.classList.remove('reconnecting');
+  const box = $('#progBox'); if (box) box.classList.remove('reconnecting', 'done', 'failed', 'cancelled');
+  CANCELLING = false; const cb = $('#btnCancel'); if (cb) cb.disabled = false;
   const now = Date.now();
   PROG = { t0: now, aT: now, aPct: 0, lastPct: 0, rateEwma: 0, speedEwma: 0,
            done: 0, total: 0, reconnect: false, title: title };
@@ -2220,16 +2221,20 @@ window.vaultUpdDone = (ok, pth) => {
   else toast(pth || t('upd_dl_fail'), false);
 };
 window.vaultLog = (msg) => log(msg);
-// Концовка прогресса: черепаха доигрывает реакцию (успех/сбой), затем прогресс скрывается.
+let CANCELLING = false;
+// Концовка прогресса: черепаха доигрывает реакцию (успех / сбой / отмена), затем прогресс скрывается.
 function endProgress(kind, after) {
   const box = $('#progBox');
-  const done = () => { if (after) after(); };
-  if (!box || box.classList.contains('hide')) { done(); return; }
-  box.classList.remove('reconnecting', 'done', 'failed');
+  const finish = () => { if (after) after(); };
+  if (CANCELLING) { kind = 'cancel'; CANCELLING = false; }
+  if (!box || box.classList.contains('hide')) { finish(); return; }
+  box.classList.remove('reconnecting', 'done', 'failed', 'cancelled');
   if (kind === 'done') { setProgress(100); $('#progTitle').textContent = t('prog_done'); box.classList.add('done'); }
+  else if (kind === 'cancel') { $('#progTitle').textContent = t('prog_cancelled'); box.classList.add('cancelled'); }
   else { $('#progTitle').textContent = t('prog_failed'); box.classList.add('failed'); }
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  setTimeout(() => { box.classList.remove('done', 'failed'); showProgress(false); done(); }, reduce ? 150 : (kind === 'done' ? 1350 : 1200));
+  const dur = kind === 'done' ? 1350 : (kind === 'cancel' ? 1050 : 1200);
+  setTimeout(() => { box.classList.remove('done', 'failed', 'cancelled'); showProgress(false); finish(); }, reduce ? 150 : dur);
 }
 window.vaultDone = (ok, msg) => {
   PROG = null;
@@ -2312,12 +2317,14 @@ window.addEventListener('DOMContentLoaded', () => {
       uk: ['Пристрій довірено.', 'Починаю повний бекап…', 'Копіювання медіатеки…', 'Receiving files'] };
     (dl[LANG] || dl.ru).forEach(log);
   }
-  if (p.get('state') === 'done' || p.get('state') === 'fail') {  // демо концовок черепахи
-    const ok = p.get('state') === 'done';
+  const endSt = p.get('state');  // демо концовок черепахи: done | fail | cancel
+  if (endSt === 'done' || endSt === 'fail' || endSt === 'cancel') {
+    const map = { done: ['done', t('prog_done'), 100], fail: ['failed', t('prog_failed'), 68], cancel: ['cancelled', t('prog_cancelled'), 54] };
+    const [cls, title, pct] = map[endSt];
     showProgress(true);
-    setProgress(ok ? 100 : 68, 13200000, (ok ? 10.4 : 7.1) * 1e9, 10400000000);
-    $('#progTitle').textContent = ok ? t('prog_done') : t('prog_failed');
-    $('#progBox').classList.add(ok ? 'done' : 'failed');
+    setProgress(pct, 13200000, pct / 100 * 10.4e9, 10400000000);
+    $('#progTitle').textContent = title;
+    $('#progBox').classList.add(cls);
   }
   if (p.get('enc') === '1') { $('#encToggle').checked = true; $('#pwRow').classList.remove('hide'); $('#pwInput').value = $('#pwConfirm').value = 'Str0ng·Pass!2026'; $('#pwInput').dispatchEvent(new Event('input')); }
   if (p.get('notools') === '1') { showToolsMissing({ missing: ['idevicebackup2'], os: p.get('os') || 'darwin' }); }

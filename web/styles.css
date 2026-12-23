@@ -312,12 +312,13 @@ body{
 #progBox.reconnecting #progTitle{color:var(--orange);font-weight:500}
 #progBox.reconnecting .progline{animation:reconPulse 1.2s ease-in-out infinite}
 #progBox.reconnecting .progline i{background:var(--orange)!important}
-/* ===== Маскот: черепаха (Lucide), ползущая по кромке прогресса ===== */
+/* ===== Маскот: черепаха (Fluent Emoji, монохром), ползущая по кромке прогресса ===== */
 .turtle-lane{position:relative;height:22px;margin-bottom:-12px;pointer-events:none}
-.turtle{position:absolute;bottom:-6px;left:0;width:26px;height:26px;color:var(--muted);
+.turtle{position:absolute;bottom:-2px;left:0;width:30px;height:18px;color:var(--muted);
   transform:translateX(-50%);transform-origin:bottom center;
   transition:left .4s linear;will-change:left,transform;
   animation:trWalk .72s ease-in-out infinite}
+.turtle-img{display:block;width:100%;height:100%;transform:scaleX(-1)}
 @keyframes trWalk{0%{transform:translate(-50%,0) rotate(-2.6deg)}
   50%{transform:translate(-50%,-1.6px) rotate(2.6deg)}
   100%{transform:translate(-50%,0) rotate(-2.6deg)}}

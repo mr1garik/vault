@@ -49,6 +49,8 @@ const I18N = {
     upd_title: 'Доступно обновление', upd_get: 'Обновить', upd_later: 'Позже', upd_new: 'Версия {v}',
     about: 'О программе', about_ver: 'Vault {v}', check_upd: 'Проверить обновления',
     upd_checking: 'Проверяю…', upd_none: 'У вас последняя версия',
+    upd_downloading: 'Скачивание… {p}%', upd_downloaded: 'Скачано — папка открыта',
+    upd_dl_fail: 'Не удалось скачать обновление',
     storage_right: 'последняя копия сегодня', storage_used: 'Занято {u} из {t}',
     store_used: 'Занято', store_free: 'Свободно',
     sample_device: 'iPhone Марии', btn_backup: 'Создать резервную копию',
@@ -140,6 +142,8 @@ const I18N = {
     upd_title: 'Update available', upd_get: 'Update', upd_later: 'Later', upd_new: 'Version {v}',
     about: 'About', about_ver: 'Vault {v}', check_upd: 'Check for updates',
     upd_checking: 'Checking…', upd_none: 'You have the latest version',
+    upd_downloading: 'Downloading… {p}%', upd_downloaded: 'Downloaded — folder opened',
+    upd_dl_fail: 'Could not download the update',
     storage_right: 'last backup today', storage_used: '{u} of {t} used',
     store_used: 'Used', store_free: 'Free',
     sample_device: 'Maria’s iPhone', btn_backup: 'Create backup',
@@ -231,6 +235,8 @@ const I18N = {
     upd_title: 'Доступне оновлення', upd_get: 'Оновити', upd_later: 'Пізніше', upd_new: 'Версія {v}',
     about: 'Про програму', about_ver: 'Vault {v}', check_upd: 'Перевірити оновлення',
     upd_checking: 'Перевіряю…', upd_none: 'У вас найновіша версія',
+    upd_downloading: 'Завантаження… {p}%', upd_downloaded: 'Завантажено — теку відкрито',
+    upd_dl_fail: 'Не вдалося завантажити оновлення',
     storage_right: 'остання копія сьогодні', storage_used: 'Зайнято {u} з {t}',
     store_used: 'Зайнято', store_free: 'Вільно',
     sample_device: 'iPhone Марії', btn_backup: 'Створити резервну копію',
@@ -1880,6 +1886,26 @@ function hideUpdate(remember) {
   }
 }
 
+let UPD_DL = false;
+async function startUpdateDownload() {
+  const a = api();
+  if (!a || !UPD || UPD_DL) return;
+  if (!a.download_update) {           // старый бэкенд — открыть страницу релиза
+    if (UPD.url) a.open_url(UPD.url);
+    return;
+  }
+  UPD_DL = true;
+  let r = null;
+  try { r = await a.download_update(); } catch (e) { UPD_DL = false; }
+  if (r && r.error) {                 // нет сборки под эту ОС — открыть страницу
+    UPD_DL = false;
+    const link = r.url || UPD.url;
+    if (link) a.open_url(link);
+    toast(t('upd_dl_fail'), false);
+  }
+  // ход и итог придут через vaultUpd* колбэки
+}
+
 /* --- backend calls (pywebview) with demo fallback --- */
 async function refresh() {
   const a = api();
@@ -1957,7 +1983,7 @@ function wire() {
   $('#btnAndroid') && ($('#btnAndroid').onclick = openAndroid);
   $('#abBack') && ($('#abBack').onclick = closeAndroid);
   $('#abStart') && ($('#abStart').onclick = abStartOrCancel);
-  $('#ubGet') && ($('#ubGet').onclick = () => { const a = api(); if (a && UPD) a.open_url(UPD.url); });
+  $('#ubGet') && ($('#ubGet').onclick = startUpdateDownload);
   $('#ubLater') && ($('#ubLater').onclick = () => hideUpdate(true));
   $('#btnCheckUpd') && ($('#btnCheckUpd').onclick = manualCheck);
   // browser controls
@@ -2086,6 +2112,14 @@ window.vaultAppUploaded = (ok, n, pth) => {
     if (BR.app && BR.app.view === 'browse' && BR.app.bundle)
       openAppDir(BR.app.bundle, BR.app.name, BR.app.path);
   } else toast(pth || t('app_upload_fail'), false);
+};
+window.vaultUpdStart = () => { const b = $('#ubGet'); if (b) { b.disabled = true; b.textContent = t('upd_downloading', { p: 0 }); } };
+window.vaultUpdProgress = (p) => { const b = $('#ubGet'); if (b) b.textContent = t('upd_downloading', { p: p }); };
+window.vaultUpdDone = (ok, pth) => {
+  UPD_DL = false;
+  const b = $('#ubGet'); if (b) { b.disabled = false; b.textContent = t('upd_get'); }
+  if (ok) { toast(t('upd_downloaded')); hideUpdate(false); }
+  else toast(pth || t('upd_dl_fail'), false);
 };
 window.vaultLog = (msg) => log(msg);
 window.vaultDone = (ok, msg) => {

@@ -45,6 +45,16 @@ async def _maybe(x):
     return x
 
 
+def _need(obj, name):
+    """Вернуть метод объекта или понятную ошибку при несовместимой версии."""
+    fn = getattr(obj, name, None)
+    if not callable(fn):
+        raise RuntimeError(
+            "Несовместимая версия pymobiledevice3: нет метода '"
+            + name + "'. Обновите пакет: pip install -U pymobiledevice3")
+    return fn
+
+
 def available() -> bool:
     return _OK
 
@@ -135,7 +145,7 @@ async def _alist_dir(udid, bundle, path, documents_only):
     ld, ha = await _aopen(udid, bundle, documents_only)
     try:
         base = path or "/"
-        names = await ha.listdir(base)
+        names = await _maybe(_need(ha, "listdir")(base))
         out = []
         for n in names:
             if n in (".", ".."):
@@ -143,7 +153,7 @@ async def _alist_dir(udid, bundle, path, documents_only):
             full = (base.rstrip("/") + "/" + n) or "/"
             entry = {"name": n, "path": full, "dir": False, "size": 0}
             try:
-                st = await ha.stat(full)
+                st = await _maybe(ha.stat(full))
                 entry["dir"] = st.get("st_ifmt") == "S_IFDIR"
                 entry["size"] = int(st.get("st_size", 0) or 0)
             except Exception:  # noqa: BLE001
@@ -176,7 +186,7 @@ async def _aextract(udid, bundle, path, dest, documents_only, on_log, on_progres
 
     try:
         os.makedirs(dest, exist_ok=True)
-        await ha.pull(path or "/", dest, callback=_cb, progress_bar=False)
+        await _maybe(_need(ha, "pull")(path or "/", dest, callback=_cb, progress_bar=False))
         return count["n"]
     finally:
         await _aclose(ld, ha)
@@ -204,7 +214,7 @@ async def _aextract_many(udid, bundle, paths, dest, documents_only,
     try:
         os.makedirs(dest, exist_ok=True)
         for p in paths:
-            await ha.pull(p or "/", dest, callback=_cb, progress_bar=False)
+            await _maybe(_need(ha, "pull")(p or "/", dest, callback=_cb, progress_bar=False))
         return count["n"]
     finally:
         await _aclose(ld, ha)
@@ -229,7 +239,7 @@ async def _apush_files(udid, bundle, files, remote_dir, documents_only,
         for src in files:
             name = os.path.basename(src)
             remote = (base + "/" + name) if base else "/" + name
-            await _maybe(ha.push(src, remote, progress_bar=False))
+            await _maybe(_need(ha, "push")(src, remote, progress_bar=False))
             done["n"] += 1
             if on_log:
                 on_log(name)

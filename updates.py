@@ -15,10 +15,11 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import urllib.request
 
 # Подставляется при подготовке релиза (один и тот же плейсхолдер везде).
-REPO = "mr1garik/vault"
+REPO = "OWNER/REPO"
 _API = "https://api.github.com/repos/{repo}/releases/latest"
 
 
@@ -31,8 +32,24 @@ def _ver(s: str) -> tuple:
     return tuple(nums)
 
 
+def _platform_asset(assets: list) -> tuple:
+    """Выбрать файл релиза под текущую ОС: (url, name, size) или (None, None, 0)."""
+    if sys.platform.startswith("win"):
+        key = "windows"
+    elif sys.platform == "darwin":
+        key = "macos"
+    else:
+        key = ""
+    if key:
+        for a in assets or []:
+            if key in (a.get("name") or "").lower():
+                return (a.get("browser_download_url"), a.get("name"),
+                        int(a.get("size") or 0))
+    return (None, None, 0)
+
+
 def check(current: str, repo: str | None = None, timeout: float = 6.0) -> dict:
-    """Вернуть {update: bool, version, url, notes} или {update: False}."""
+    """Вернуть {update, version, url, notes, asset_url, asset_name, asset_size} или {update: False}."""
     repo = repo or REPO
     if not repo or "OWNER/REPO" in repo:
         return {"update": False}
@@ -49,10 +66,14 @@ def check(current: str, repo: str | None = None, timeout: float = 6.0) -> dict:
 
     tag = data.get("tag_name") or ""
     if _ver(tag) > _ver(current):
+        asset_url, asset_name, asset_size = _platform_asset(data.get("assets"))
         return {
             "update": True,
             "version": tag.lstrip("vV"),
             "url": data.get("html_url") or f"https://github.com/{repo}/releases/latest",
             "notes": (data.get("body") or "")[:400],
+            "asset_url": asset_url,
+            "asset_name": asset_name,
+            "asset_size": asset_size,
         }
     return {"update": False, "version": tag.lstrip("vV")}

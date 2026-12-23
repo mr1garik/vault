@@ -542,6 +542,62 @@ class Api:
         except Exception:  # noqa: BLE001
             return {"update": False}
 
+    def download_update(self):
+        """Скачать установщик последнего релиза под текущую ОС и открыть папку.
+
+        Файл не запускается автоматически — пользователь ставит его сам
+        (безопаснее: подпись кода, права доступа). Возвращает {started} и
+        шлёт ход загрузки колбэками vaultUpd*.
+        """
+        import urllib.request
+        info = self.check_update()
+        if not info.get("update"):
+            return {"error": "no_update"}
+        url = info.get("asset_url")
+        if not url:
+            # сборки под эту ОС в релизе нет — пусть откроется страница релиза
+            return {"error": "no_asset", "url": info.get("url")}
+        name = info.get("asset_name") or "Vault-update"
+        dest_dir = os.path.join(os.path.expanduser("~"), "Downloads")
+        if not os.path.isdir(dest_dir):
+            dest_dir = os.path.expanduser("~")
+        dest = os.path.join(dest_dir, name)
+
+        def _work():
+            self._js("vaultUpdStart")
+            try:
+                req = urllib.request.Request(
+                    url, headers={"User-Agent": "Vault-Updater"})
+                with urllib.request.urlopen(req, timeout=60) as r, \
+                        open(dest, "wb") as f:
+                    total = int(r.headers.get("Content-Length") or 0)
+                    done = 0
+                    while True:
+                        chunk = r.read(65536)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        done += len(chunk)
+                        if total:
+                            self._js("vaultUpdProgress",
+                                     round(done / total * 100))
+                self._js("vaultUpdProgress", 100)
+                try:
+                    self.open_folder(os.path.dirname(dest))
+                except Exception:  # noqa: BLE001
+                    pass
+                self._js("vaultUpdDone", True, dest)
+            except Exception as e:  # noqa: BLE001
+                try:
+                    if os.path.exists(dest):
+                        os.remove(dest)
+                except Exception:  # noqa: BLE001
+                    pass
+                self._js("vaultUpdDone", False, str(e))
+
+        threading.Thread(target=_work, daemon=True).start()
+        return {"started": True, "dest": dest}
+
 
 def _backup_encrypted(path: str, udid: str) -> bool:
     """Зашифрована ли копия — по флагу IsEncrypted в Manifest.plist."""

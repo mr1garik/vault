@@ -58,6 +58,9 @@ const I18N = {
     view_copy: 'Просмотреть копию', view_short: 'Просмотр', cancel: 'Отменить', settings: 'Настройки',
     dest_folder: 'Папка для копий', change: 'Изменить', encrypt: 'Шифровать копию',
     encrypt_sub: 'пароли, Health, история Safari', pw_ph: 'Пароль шифрования',
+    pw_confirm_ph: 'Повторите пароль',
+    pw_warn: 'Потеряете этот пароль — восстановить копию будет невозможно.',
+    pw_required: 'Введите пароль шифрования', pw_mismatch: 'Пароли не совпадают',
     saved_copies: 'Сохранённые копии', browse_title: 'Содержимое копии',
     delete: 'Удалить', deleted: 'Копия удалена', delete_fail: 'Не удалось удалить копию',
     delete_confirm: 'Удалить копию от {date}? Это действие необратимо.',
@@ -151,6 +154,9 @@ const I18N = {
     view_copy: 'Browse backup', view_short: 'Browse', cancel: 'Cancel', settings: 'Settings',
     dest_folder: 'Backup folder', change: 'Change', encrypt: 'Encrypt backup',
     encrypt_sub: 'passwords, Health, Safari history', pw_ph: 'Encryption password',
+    pw_confirm_ph: 'Repeat password',
+    pw_warn: 'If you lose this password, the backup cannot be restored.',
+    pw_required: 'Enter an encryption password', pw_mismatch: 'Passwords do not match',
     saved_copies: 'Saved backups', browse_title: 'Backup contents',
     delete: 'Delete', deleted: 'Backup deleted', delete_fail: 'Could not delete the backup',
     delete_confirm: 'Delete the backup from {date}? This cannot be undone.',
@@ -244,6 +250,9 @@ const I18N = {
     view_copy: 'Переглянути копію', view_short: 'Перегляд', cancel: 'Скасувати', settings: 'Налаштування',
     dest_folder: 'Тека для копій', change: 'Змінити', encrypt: 'Шифрувати копію',
     encrypt_sub: 'паролі, Health, історія Safari', pw_ph: 'Пароль шифрування',
+    pw_confirm_ph: 'Повторіть пароль',
+    pw_warn: 'Якщо втратите цей пароль, відновити копію буде неможливо.',
+    pw_required: 'Введіть пароль шифрування', pw_mismatch: 'Паролі не збігаються',
     saved_copies: 'Збережені копії', browse_title: 'Вміст копії',
     delete: 'Видалити', deleted: 'Копію видалено', delete_fail: 'Не вдалося видалити копію',
     delete_confirm: 'Видалити копію від {date}? Цю дію не можна скасувати.',
@@ -1948,7 +1957,16 @@ function startBackup() {
   const a = api(); if (!a) return;
   const enc = $('#encToggle').checked;
   const pw = enc ? $('#pwInput').value : '';
-  if (enc && !pw) { $('#pwInput').focus(); return; }
+  const pw2 = enc ? $('#pwConfirm').value : '';
+  if (enc) {
+    if (!pw) { $('#pwInput').focus(); toast(t('pw_required'), false); return; }
+    if (pw !== pw2) {
+      $('#pwConfirm').closest('.field').classList.add('mismatch');
+      $('#pwConfirm').focus();
+      toast(t('pw_mismatch'), false);
+      return;
+    }
+  }
   a.start_backup(enc, pw);
 }
 
@@ -1974,6 +1992,27 @@ async function chooseDir() {
 function wire() {
   $('#encToggle').addEventListener('change', (e) => {
     $('#pwRow').classList.toggle('hide', !e.target.checked);
+    if (e.target.checked) $('#pwInput').focus();
+  });
+  const pwEye = $('#pwEye');
+  if (pwEye) pwEye.onclick = () => {
+    const inp = $('#pwInput'), cf = $('#pwConfirm');
+    const show = inp.type === 'password';
+    inp.type = cf.type = show ? 'text' : 'password';
+    pwEye.classList.toggle('on', show);
+  };
+  const pwMeter = $('#pwMeter');
+  if (pwMeter) $('#pwInput').addEventListener('input', () => {
+    const v = $('#pwInput').value;
+    let s = 0;
+    if (v.length >= 6) s = 1;
+    if (v.length >= 10 && /\d/.test(v) && /[^\d]/.test(v)) s = 2;
+    if (v.length >= 12 && /\d/.test(v) && /[^\w]/.test(v)) s = 3;
+    pwMeter.className = 'pw-meter' + (v ? ' s' + Math.max(s, 1) : '');
+    $('#pwConfirm').closest('.field').classList.remove('mismatch');
+  });
+  $('#pwConfirm') && $('#pwConfirm').addEventListener('input', () => {
+    $('#pwConfirm').closest('.field').classList.remove('mismatch');
   });
   $('#btnBackup') && ($('#btnBackup').onclick = startBackup);
   $('#btnCancel') && ($('#btnCancel').onclick = () => { const a = api(); if (a) a.cancel(); });
@@ -2201,7 +2240,7 @@ window.addEventListener('DOMContentLoaded', () => {
       uk: ['Пристрій довірено.', 'Починаю повний бекап…', 'Копіювання медіатеки…', 'Receiving files'] };
     (dl[LANG] || dl.ru).forEach(log);
   }
-  if (p.get('enc') === '1') { $('#encToggle').checked = true; $('#pwRow').classList.remove('hide'); $('#pwInput').value = '········'; }
+  if (p.get('enc') === '1') { $('#encToggle').checked = true; $('#pwRow').classList.remove('hide'); $('#pwInput').value = $('#pwConfirm').value = 'Str0ng·Pass!2026'; $('#pwInput').dispatchEvent(new Event('input')); }
 
   // --- демо панели моста Android (для скриншотов) ---
   const ad = p.get('android');

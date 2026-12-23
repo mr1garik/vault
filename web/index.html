@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vault</title>
+<script>
+  // Тема до первой отрисовки — чтобы не было вспышки
+  (function () {
+    try {
+      var p = new URLSearchParams(location.search).get('theme');
+      var s = localStorage.getItem('vault_theme');
+      var t = p || s ||
+        (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+    } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="ambient" aria-hidden="true">
+  <div class="orb blue"></div><div class="orb violet"></div><div class="orb green"></div>
+</div>
+
+<!-- Экран-заставка при запуске -->
+<div id="splash">
+  <div class="sp-mark">
+    <svg width="56" height="56" viewBox="0 0 24 24" fill="none">
+      <rect x="8.4" y="3.4" width="7.2" height="17.2" rx="2" fill="none" stroke="#fff" stroke-width="1.3"/>
+      <line x1="10.9" y1="5.1" x2="13.1" y2="5.1" stroke="#fff" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="12" cy="12" r="3.5" fill="none" stroke="#fff" stroke-width="1.25"/>
+      <g class="vspokes" stroke="#fff" stroke-width="0.95" stroke-linecap="round">
+        <line x1="13.5" y1="12" x2="14.9" y2="12"/><line x1="13.06" y1="13.06" x2="14.05" y2="14.05"/>
+        <line x1="12" y1="13.5" x2="12" y2="14.9"/><line x1="10.94" y1="13.06" x2="9.95" y2="14.05"/>
+        <line x1="10.5" y1="12" x2="9.1" y2="12"/><line x1="10.94" y1="10.94" x2="9.95" y2="9.95"/>
+        <line x1="12" y1="10.5" x2="12" y2="9.1"/><line x1="13.06" y1="10.94" x2="14.05" y2="9.95"/>
+      </g>
+      <circle cx="12" cy="12" r="1.15" fill="#34e0b0"/>
+      <g class="varrows" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6.7 15.3 C4.9 13.5 4.9 10.4 6.8 8.6" stroke="#bfe0ff"/>
+        <path d="M5.85 9.35 L6.85 8.5 L7.75 9.45" stroke="#bfe0ff"/>
+        <path d="M17.3 8.7 C19.1 10.5 19.1 13.6 17.2 15.4" stroke="#4fe38a"/>
+        <path d="M18.15 14.65 L17.15 15.5 L16.25 14.55" stroke="#4fe38a"/>
+      </g>
+    </svg>
+  </div>
+  <div class="sp-word">Vault</div>
+  <div class="sp-sub" data-i18n="brand_sub">Резервные копии iPhone</div>
+  <div class="sp-dots"><i></i><i></i><i></i></div>
+</div>
+
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <rect x="8.4" y="3.4" width="7.2" height="17.2" rx="2" fill="none" stroke="#fff" stroke-width="1.3"/>
+          <line x1="10.9" y1="5.1" x2="13.1" y2="5.1" stroke="#fff" stroke-width="0.9" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="3.5" fill="none" stroke="#fff" stroke-width="1.25"/>
+          <g class="vspokes" stroke="#fff" stroke-width="0.95" stroke-linecap="round">
+            <line x1="13.5" y1="12" x2="14.9" y2="12"/>
+            <line x1="13.06" y1="13.06" x2="14.05" y2="14.05"/>
+            <line x1="12" y1="13.5" x2="12" y2="14.9"/>
+            <line x1="10.94" y1="13.06" x2="9.95" y2="14.05"/>
+            <line x1="10.5" y1="12" x2="9.1" y2="12"/>
+            <line x1="10.94" y1="10.94" x2="9.95" y2="9.95"/>
+            <line x1="12" y1="10.5" x2="12" y2="9.1"/>
+            <line x1="13.06" y1="10.94" x2="14.05" y2="9.95"/>
+          </g>
+          <circle cx="12" cy="12" r="1.15" fill="#34e0b0"/>
+          <g class="varrows" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6.7 15.3 C4.9 13.5 4.9 10.4 6.8 8.6" stroke="#bfe0ff"/>
+            <path d="M5.85 9.35 L6.85 8.5 L7.75 9.45" stroke="#bfe0ff"/>
+            <path d="M17.3 8.7 C19.1 10.5 19.1 13.6 17.2 15.4" stroke="#4fe38a"/>
+            <path d="M18.15 14.65 L17.15 15.5 L16.25 14.55" stroke="#4fe38a"/>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <h1>Vault</h1>
+        <p data-i18n="brand_sub">Резервные копии iPhone</p>
+      </div>
+    </div>
+    <div class="topright">
+      <div class="langsw" id="langSw">
+        <button data-lang="ru">RU</button>
+        <button data-lang="en">EN</button>
+        <button data-lang="uk">UK</button>
+      </div>
+      <button class="themebtn" id="themeBtn" aria-label="Тема">
+        <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <svg id="iconSun" class="hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+      <div class="chip" id="statusChip">
+        <span class="dot"></span><span id="statusText">Подключено</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Баннер обновления -->
+  <div id="updateBar" class="updatebar hide">
+    <div class="ub-ic">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8M20 3v5h-5M20 12a8 8 0 0 1-13.7 5.7L4 16M4 21v-5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="ub-txt">
+      <b data-i18n="upd_title">Доступно обновление</b>
+      <span id="ubVer"></span>
+    </div>
+    <div class="sp"></div>
+    <button class="btn sm" id="ubGet" data-i18n="upd_get">Обновить</button>
+    <button class="textbtn" id="ubLater" data-i18n="upd_later">Позже</button>
+  </div>
+
+  <!-- Hero / device -->
+  <div class="card hero">
+    <div id="deviceBox" class="devicebox">
+    <div class="phone">
+      <svg width="78" height="150" viewBox="0 0 78 150">
+        <defs>
+          <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#3a3f4a"/>
+            <stop offset="1" stop-color="#23262e"/>
+          </linearGradient>
+          <linearGradient id="gloss" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity=".12"/>
+            <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <rect x="1.5" y="1.5" width="75" height="147" rx="16"
+              fill="#f3f4f6" stroke="#dcdee4" stroke-width="2"/>
+        <rect x="6" y="6" width="66" height="138" rx="12" fill="url(#scr)"/>
+        <rect x="6" y="6" width="66" height="138" rx="12" fill="url(#gloss)"/>
+        <rect x="28" y="11" width="22" height="5.5" rx="2.75" fill="rgba(255,255,255,.14)"/>
+        <g opacity=".95" transform="translate(39 70)">
+          <rect x="-12" y="-3" width="24" height="17" rx="4.5" fill="#e9eaee"/>
+          <path d="M-7.5 -3V-6.2a7.5 7.5 0 0 1 15 0v3.2" stroke="#e9eaee" stroke-width="3"
+                fill="none" stroke-linecap="round"/>
+          <circle cx="0" cy="5.5" r="2.6" fill="#3a3f4a"/>
+        </g>
+        <rect x="27" y="135" width="24" height="4" rx="2" fill="rgba(255,255,255,.3)"/>
+      </svg>
+    </div>
+    <div class="device-meta">
+      <div class="name" id="deviceName">iPhone Марии</div>
+      <div class="sub" id="deviceSub">iPhone 15 Pro · iOS 18.2</div>
+      <div class="storage">
+        <div class="store-head">
+          <span id="storageText">Занято <b>84 ГБ</b> из 128 ГБ</span>
+          <span class="store-pct" id="storagePct">66%</span>
+        </div>
+        <div class="bar"><i id="storageBar" style="width:66%"></i></div>
+        <div class="lbl">
+          <span class="store-legend">
+            <span><em class="dot used"></em><span data-i18n="store_used">Занято</span></span>
+            <span><em class="dot free"></em><span data-i18n="store_free">Свободно</span></span>
+          </span>
+          <span id="storageRight" data-i18n="storage_right">последняя копия сегодня</span>
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <!-- Состояние: устройство не подключено -->
+    <div id="connectBox" class="connect hide">
+      <div class="connect-scene">
+        <svg viewBox="0 0 320 120" width="100%" height="120" preserveAspectRatio="xMidYMid meet" fill="none">
+          <!-- радар вокруг телефона -->
+          <g class="radar" transform="translate(58 60)">
+            <circle class="r r1" r="30"/><circle class="r r2" r="30"/><circle class="r r3" r="30"/>
+          </g>
+          <!-- телефон -->
+          <g transform="translate(40 34)">
+            <rect x="0" y="0" width="36" height="66" rx="9" fill="#f3f4f6" stroke="#d7d9df" stroke-width="2"/>
+            <rect x="3" y="3" width="30" height="60" rx="6.5" fill="url(#cscr)"/>
+            <rect x="12" y="6.5" width="12" height="3" rx="1.5" fill="rgba(255,255,255,.18)"/>
+          </g>
+          <!-- кабель -->
+          <path class="cable-base" d="M78 70 C 140 70, 150 60, 210 60" stroke="var(--track)" stroke-width="4" stroke-linecap="round"/>
+          <path class="cable-flow" d="M78 70 C 140 70, 150 60, 210 60" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>
+          <!-- коннектор -->
+          <rect class="plug" x="66" y="66" width="10" height="8" rx="2" fill="var(--accent)"/>
+          <!-- компьютер -->
+          <g transform="translate(214 30)">
+            <rect x="0" y="0" width="70" height="46" rx="6" fill="#e9eaee" stroke="#d2d4da" stroke-width="2"/>
+            <rect x="5" y="5" width="60" height="36" rx="3" fill="url(#cscr)"/>
+            <path d="M-6 52 h82 l-6 6 h-70 z" fill="#dcdee4"/>
+          </g>
+          <defs>
+            <linearGradient id="cscr" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#3a3f4a"/><stop offset="1" stop-color="#23262e"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div class="connect-text">
+        <h3 data-i18n="connect_title">Подключите iPhone</h3>
+        <ol class="connect-steps">
+          <li><span class="num">1</span><span data-i18n="connect_s1">Подключите iPhone кабелем к компьютеру</span></li>
+          <li><span class="num">2</span><span data-i18n="connect_s2">Разблокируйте и нажмите «Доверять»</span></li>
+        </ol>
+        <div class="connect-wait"><span class="cspin"></span><span data-i18n="connect_wait">Ищу устройство…</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup action / progress -->
+  <div class="card pad">
+    <div id="idleBox">
+      <button class="btn" id="btnBackup">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+          <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5" stroke="currentColor"
+                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor"
+                stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <span data-i18n="btn_backup">Создать резервную копию</span>
+      </button>
+      <div class="cap" data-i18n="cap_full">Полная копия iPhone на этот компьютер</div>
+      <div class="actions-row">
+        <button class="textbtn" id="btnRestore">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-i18n="restore">Восстановить</span>
+        </button>
+        <button class="textbtn" id="btnView">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="2"/></svg>
+          <span data-i18n="view_copy">Просмотреть копию</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="progBox" class="progwrap hide">
+      <div class="progmeta">
+        <span id="progTitle">Копирование…</span>
+        <b id="progPct">0%</b>
+      </div>
+      <div class="progline"><i id="progBar"></i></div>
+      <div class="progmeta">
+        <span id="progSpeed">Скорость: 12.6 МБ/с</span>
+        <span id="progSize">4.5 ГБ из ~9.7 ГБ</span>
+      </div>
+      <div class="progmeta progmeta-eta">
+        <span id="progLeft">Осталось: 54%</span>
+        <span id="progEta">≈ 3 мин</span>
+      </div>
+      <div class="actions-row" style="margin-top:6px">
+        <button class="textbtn danger" id="btnCancel" data-i18n="cancel">Отменить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Android bridge entry -->
+  <div class="card pad andcard" id="androidEntry">
+    <div class="androw">
+      <div class="andlogo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M5 11.5a1 1 0 0 1 1 1V17a1.4 1.4 0 0 0 1.4 1.4h9.2A1.4 1.4 0 0 0 18 17v-4.5a1 1 0 0 1 2 0V17a1 1 0 0 1-1 1v2a1.3 1.3 0 0 1-2.6 0v-1.4H9.6V20a1.3 1.3 0 0 1-2.6 0v-2a1 1 0 0 1-1-1v-4.5a1 1 0 0 1-1-1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M7 11.5a5 5 0 0 1 10 0Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M8.5 6 7.3 4.3M15.5 6l1.2-1.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="9.6" cy="9" r=".7" fill="currentColor"/><circle cx="14.4" cy="9" r=".7" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="andtxt">
+        <div class="t" data-i18n="ab_title">Перенос с Android</div>
+        <div class="s" data-i18n="ab_sub">Фото, видео, файлы и контакты → на iPhone</div>
+      </div>
+      <button class="textbtn" id="btnAndroid" data-i18n="ab_open">Открыть</button>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="sec-h"><h2 data-i18n="settings">Настройки</h2></div>
+  <div class="card list">
+    <div class="row">
+      <div class="ic">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.2c.5 0 1 .2 1.4.6L11.5 7h7A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-9Z"
+                stroke="currentColor" stroke-width="1.8"/>
+        </svg>
+      </div>
+      <div class="grow">
+        <div class="t" data-i18n="dest_folder">Папка для копий</div>
+        <div class="s path" id="destPath">~/iPhoneBackups</div>
+      </div>
+      <button class="textbtn" id="btnChooseDir" data-i18n="change">Изменить</button>
+    </div>
+    <div class="row">
+      <div class="ic violet">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <rect x="5" y="10" width="14" height="10" rx="2.6" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M8 10V7.5a4 4 0 0 1 8 0V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="grow">
+        <div class="t" data-i18n="encrypt">Шифровать копию</div>
+        <div class="s" data-i18n="encrypt_sub">пароли, Health, история Safari</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="encToggle">
+        <span class="track"></span><span class="knob"></span>
+      </label>
+    </div>
+    <div class="row hide" id="pwRow">
+      <div class="ic" style="visibility:hidden"></div>
+      <div class="field grow">
+        <input type="password" id="pwInput" data-i18n-ph="pw_ph" placeholder="Пароль шифрования">
+      </div>
+    </div>
+    <div class="row">
+      <div class="ic green">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M12 11v5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          <circle cx="12" cy="7.7" r="1.05" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="grow">
+        <div class="t" data-i18n="about">О программе</div>
+        <div class="s" id="aboutVer">Vault</div>
+      </div>
+      <button class="textbtn" id="btnCheckUpd" data-i18n="check_upd">Проверить обновления</button>
+    </div>
+  </div>
+
+  <!-- Backups -->
+  <div class="sec-h">
+    <h2 data-i18n="saved_copies">Сохранённые копии</h2>
+    <span class="count" id="backupsCount">4 копии</span>
+  </div>
+  <div class="card list" id="backupsList"></div>
+
+  <!-- Log -->
+  <div class="card log" id="logEl"></div>
+
+</div>
+
+<!-- Backup browser (извлечение файлов) -->
+<div class="browse hide" id="browse">
+  <div class="bhead">
+    <button class="iconbtn" id="brBack" data-i18n-al="back" aria-label="Назад">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="2.1"
+              stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="ttl">
+      <h3 data-i18n="browse_title">Содержимое копии</h3>
+      <p id="brDate">—</p>
+    </div>
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+        <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.9"/>
+        <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      <input id="brSearch" data-i18n-ph="search_ph" placeholder="Поиск в этой категории…">
+    </div>
+  </div>
+
+  <div class="bwrap">
+    <div class="brail" id="brRail"></div>
+    <div class="bmain">
+      <div class="bmain-h">
+        <div>
+          <h4 id="brCatTitle">Фото и видео</h4>
+          <div class="sub" id="brCatSub">—</div>
+        </div>
+        <div class="sp"></div>
+        <label class="selall" id="brAll">
+          <span class="ck" id="brAllCk"></span> <span data-i18n="select_all">Выбрать все</span>
+        </label>
+      </div>
+      <div class="filterbar hide" id="brFilter"></div>
+      <div class="bscroll" id="brScroll"></div>
+    </div>
+  </div>
+
+  <div class="bbar">
+    <div class="info" id="brInfo" data-i18n="nothing_sel">Ничего не выбрано</div>
+    <div class="sp"></div>
+    <span class="fmt" id="brFmt"></span>
+    <button class="btn sm" id="brExtract" data-i18n="extract_sel" disabled>Извлечь выбранное</button>
+  </div>
+</div>
+
+<!-- Android → iPhone bridge panel -->
+<div class="browse apanel hide" id="androidPanel">
+  <div class="bhead">
+    <button class="iconbtn" id="abBack" data-i18n-al="back" aria-label="Назад">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="2.1"
+              stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="ttl">
+      <h3 data-i18n="ab_head">Перенос с Android на iPhone</h3>
+      <p id="abDeviceLine">—</p>
+    </div>
+  </div>
+
+  <div class="abody" id="abBody"></div>
+
+  <div class="bbar" id="abBar2">
+    <div class="info" id="abInfo"></div>
+    <div class="sp"></div>
+    <button class="btn sm" id="abStart" data-i18n="ab_start" disabled>Начать перенос</button>
+  </div>
+</div>
+
+<!-- Preview overlay (фото / заметка / контакт / событие) -->
+<div class="overlay hide" id="preview"><div class="pv" id="pvBox"></div></div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

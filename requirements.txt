@@ -1,0 +1,25 @@
+# Vault — зависимости Python
+#
+# Основное (обязательно):
+pywebview
+
+# --- Опционально ---------------------------------------------------------
+# Значок в трее / строке меню с прогрессом (только Windows/Linux;
+# на macOS используется встроенный PyObjC из pywebview):
+pystray
+pillow
+
+# Доступ к данным установленных приложений вживую по USB
+# (раздел «Данные приложений»):
+pymobiledevice3
+
+# Чтение паролей (Keychain) из ЗАШИФРОВАННОЙ копии
+# (раздел «Пароли»):
+iOSbackup
+
+# Мост Android → iPhone (раздел «Перенос с Android») использует ADB —
+# это НЕ pip-пакет, а системная утилита «Android Platform Tools»:
+#   macOS:   brew install android-platform-tools
+#   Windows: https://developer.android.com/tools/releases/platform-tools
+# На Android включите «Отладку по USB». Заливка фото/видео на iPhone
+# использует уже указанный выше pymobiledevice3.

@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# PyInstaller / сборка
+build/
+dist/
+*.spec.bak
+
+# Бинарники libimobiledevice (пользователь кладёт сам; в репозиторий не коммитим)
+bin/windows/*.exe
+bin/windows/*.dll
+bin/macos/*
+
+# ОС
+.DS_Store
+Thumbs.db
+
+# Редакторы
+.idea/
+.vscode/
+*.swp

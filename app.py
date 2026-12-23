@@ -1,0 +1,576 @@
+#!/usr/bin/env python3
+"""
+Vault — резервные копии iPhone.
+
+Нативное окно (pywebview) с веб-интерфейсом (папка web/) и Python-логикой
+(imobile — бэкап/восстановление через libimobiledevice, extractor — просмотр
+и извлечение данных из копии).
+
+Запуск:
+    pip install pywebview
+    python app.py
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import json
+import threading
+import plistlib
+
+import webview
+
+import imobile
+import extractor
+import tray as traymod
+import appdata
+import passwords as pwmod
+import android as androidmod
+import updates as updatesmod
+import tempfile
+import shutil
+import webbrowser
+
+__version__ = "1.0.0"
+
+# В собранном приложении (PyInstaller) ресурсы лежат рядом с исполняемым
+# файлом в sys._MEIPASS; в обычном запуске — рядом с app.py.
+if getattr(sys, "frozen", False):
+    _BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(sys.executable)))
+else:
+    _BASE = os.path.dirname(os.path.abspath(__file__))
+
+WEB_DIR = os.path.join(_BASE, "web")
+DEFAULT_BASE = os.path.join(os.path.expanduser("~"), "iPhoneBackups")
+
+
+def _fmt(n: float) -> str:
+    for u in ("Б", "КБ", "МБ", "ГБ"):
+        if n < 1024 or u == "ГБ":
+            return f"{int(n)} Б" if u == "Б" else f"{n:.1f} {u}"
+        n /= 1024
+    return f"{n:.1f} ГБ"
+
+
+class Api:
+    def __init__(self):
+        self.base = DEFAULT_BASE
+        self.window: webview.Window | None = None
+        self.runner = None
+        self._dev: imobile.Device | None = None
+        self.tray = None
+        self._busy = False
+        self._ab_cancel = threading.Event()
+
+    # --- мост в JS -------------------------------------------------------
+    def _js(self, fn: str, *args) -> None:
+        if not self.window:
+            return
+        payload = ",".join(json.dumps(a, ensure_ascii=False) for a in args)
+        try:
+            self.window.evaluate_js(f"window.{fn}&&window.{fn}({payload})")
+        except Exception:
+            pass
+
+    # --- устройство / копии ---------------------------------------------
+    def get_config(self):
+        enc = False
+        if self._dev:
+            enc = imobile.is_encryption_enabled(self._dev.udid) is True
+        return {"dest": self.base, "encryption": enc}
+
+    def get_device(self):
+        try:
+            imobile.check_tools()
+        except imobile.ToolsMissingError as e:
+            return {"error": str(e)}
+        devs = imobile.list_devices()
+        self._dev = devs[0] if devs else None
+        if not self._dev:
+            return None
+        d = self._dev
+        return {"name": d.name, "model": _model(d.model), "ios": d.ios,
+                "udid": d.udid}
+
+    def list_backups(self):
+        if not self._dev:
+            devs = imobile.list_devices()
+            self._dev = devs[0] if devs else None
+        if not self._dev:
+            return []
+        out = []
+        for b in imobile.list_backups(self.base, self._dev.udid):
+            out.append({
+                "date": b.when.strftime("%d.%m.%Y %H:%M"),
+                "size": _fmt(b.size), "path": b.path, "udid": b.udid,
+                "encrypted": _backup_encrypted(b.path, b.udid),
+            })
+        return out
+
+    def choose_dir(self):
+        res = self.window.create_file_dialog(webview.FOLDER_DIALOG)
+        if res:
+            self.base = res[0] if isinstance(res, (list, tuple)) else res
+        return self.base
+
+    def delete_backup(self, path):
+        """Удалить сохранённую копию. Только папку внутри каталога копий."""
+        try:
+            if not path:
+                return {"error": "bad_path"}
+            real = os.path.realpath(path)
+            base = os.path.realpath(self.base)
+            # защита: нельзя удалить сам каталог копий или что-то вне его
+            if real == base or os.path.commonpath([real, base]) != base:
+                return {"error": "outside"}
+            if not os.path.isdir(real):
+                return {"error": "not_found"}
+            shutil.rmtree(real)
+            return {"ok": True}
+        except Exception as e:  # noqa: BLE001
+            return {"error": str(e)}
+
+    # --- бэкап -----------------------------------------------------------
+    def start_backup(self, encrypt=False, password=""):
+        dev = self._dev
+        if not dev:
+            self._js("vaultError", "Устройство не найдено")
+            return
+        if not imobile.is_paired(dev.udid):
+            ok, msg = imobile.pair(dev.udid)
+            self._js("vaultLog", msg)
+            if not ok:
+                self._js("vaultError", "Подтвердите «Доверять» на телефоне")
+                return
+        dest = imobile.new_backup_dir(self.base, dev.name)
+        if encrypt:
+            cur = imobile.is_encryption_enabled(dev.udid)
+            if cur is not True:
+                if not password:
+                    self._js("vaultError", "Введите пароль шифрования")
+                    return
+                ok, msg = imobile.set_encryption(dev.udid, True, password, dest)
+                self._js("vaultLog", msg)
+                if not ok:
+                    self._js("vaultError", msg)
+                    return
+        self.runner = imobile.BackupRunner(dev.udid, dest)
+        self._js("vaultStart")
+        self._busy = True
+        if self.tray:
+            self.tray.set_busy("Бэкап…")
+        self.runner.start(
+            on_progress=lambda p: self._progress(p),
+            on_log=lambda s: self._js("vaultLog", s),
+            on_speed=lambda s, b, t: self._js("vaultSpeed", s, b, t),
+            on_done=lambda ok, m: self._on_done(ok, m),
+            on_resume=lambda kind: self._resume(kind),
+        )
+
+    def _resume(self, kind):
+        self._js("vaultResume", kind)
+        if self.tray:
+            if kind == "lost":
+                self.tray.set_busy("Переподключение…")
+            else:
+                self.tray.set_busy("Бэкап…")
+
+    def _progress(self, p):
+        self._js("vaultProgress", p)
+        if self.tray:
+            try:
+                self.tray.set_progress(float(p))
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _on_done(self, ok, msg):
+        self._busy = False
+        self._js("vaultDone", bool(ok), msg)
+        if self.tray:
+            self.tray.set_idle()
+
+    def cancel(self):
+        if self.runner:
+            self.runner.cancel()
+
+    def restore(self, path, password=""):
+        dev = self._dev
+        if not dev:
+            self._js("vaultError", "Устройство не найдено")
+            return
+        self.runner = imobile.RestoreRunner(dev.udid, path, password=password or "")
+        self._js("vaultStart", "restore")
+        self._busy = True
+        if self.tray:
+            self.tray.set_busy("Восстановление…")
+        self.runner.start(
+            on_progress=lambda p: self._progress(p),
+            on_log=lambda s: self._js("vaultLog", s),
+            on_speed=lambda s, b, t: self._js("vaultSpeed", s, b, t),
+            on_done=lambda ok, m: self._on_done(ok, m),
+            on_resume=lambda kind: self._resume(kind),
+        )
+
+    # --- просмотр / извлечение ------------------------------------------
+    def _archive(self, path):
+        return extractor.BackupArchive(os.path.join(path, self._dev.udid))
+
+    def categories(self, path):
+        if not self._dev:
+            return {"error": "Устройство не найдено"}
+        try:
+            cats = self._archive(path).categories()
+        except extractor.BackupEncryptedError as e:
+            return {"error": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"error": str(e)}
+        return {"cats": [{"key": c.key, "title": c.title, "count": c.count}
+                         for c in cats]}
+
+    def list_items(self, path, category):
+        if not self._dev:
+            return {"error": "Устройство не найдено"}
+        try:
+            items = self._archive(path).list_items(category)
+        except extractor.BackupEncryptedError as e:
+            return {"error": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"error": str(e)}
+        return {"items": items}
+
+    def extract_items(self, path, category, ids):
+        """Извлечь выбранные объекты. Папку выбирает пользователь."""
+        if not self._dev:
+            return {"error": "Устройство не найдено"}
+        res = self.window.create_file_dialog(webview.FOLDER_DIALOG)
+        if not res:
+            return {"cancelled": True}
+        dest = res[0] if isinstance(res, (list, tuple)) else res
+        try:
+            n = self._archive(path).extract_selected(category, ids or [], dest)
+        except extractor.BackupEncryptedError as e:
+            return {"error": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"error": str(e)}
+        return {"n": n, "dest": dest}
+
+    # --- доступные доп-возможности (для интерфейса) ----------------------
+    def capabilities(self):
+        return {"appdata": appdata.available(), "passwords": pwmod.available()}
+
+    # --- пароли из зашифрованной копии ----------------------------------
+    def read_passwords(self, path, password):
+        if not pwmod.available():
+            return {"error": "lib_missing"}
+        if not self._dev:
+            return {"error": "Устройство не найдено"}
+        return pwmod.read_passwords(path, self._dev.udid, password or "")
+
+    def export_passwords(self, items):
+        res = self.window.create_file_dialog(
+            webview.SAVE_DIALOG, save_filename="passwords.csv")
+        if not res:
+            return {"cancelled": True}
+        dest = res if isinstance(res, str) else res[0]
+        try:
+            n = pwmod.export_csv(items or [], dest)
+        except Exception as e:  # noqa: BLE001
+            return {"error": str(e)}
+        return {"n": n, "dest": dest}
+
+    # --- данные приложений вживую (AFC / house_arrest) ------------------
+    def apps_list(self):
+        if not appdata.available():
+            return {"error": "lib_missing"}
+        if not self._dev:
+            self.get_device()
+        if not self._dev:
+            return {"error": "Устройство не найдено"}
+        try:
+            return {"apps": appdata.list_apps(self._dev.udid)}
+        except Exception as e:  # noqa: BLE001
+            return {"error": str(e)}
+
+    def app_browse(self, bundle, path="/", documents_only=False):
+        if not appdata.available() or not self._dev:
+            return {"error": "Недоступно"}
+        try:
+            entries = appdata.list_dir(self._dev.udid, bundle, path or "/",
+                                       bool(documents_only))
+        except Exception as e:  # noqa: BLE001
+            return {"error": str(e)}
+        return {"entries": entries, "path": path or "/"}
+
+    def app_extract(self, bundle, path="/", documents_only=False):
+        if not appdata.available() or not self._dev:
+            return {"error": "Недоступно"}
+        res = self.window.create_file_dialog(webview.FOLDER_DIALOG)
+        if not res:
+            return {"cancelled": True}
+        dest = res[0] if isinstance(res, (list, tuple)) else res
+        udid = self._dev.udid
+
+        def _work():
+            self._js("vaultAppStart")
+            try:
+                n = appdata.extract(
+                    udid, bundle, path or "/", dest,
+                    documents_only=bool(documents_only),
+                    on_log=lambda s: self._js("vaultLog", s),
+                    on_progress=lambda i: self._js("vaultAppProgress", i),
+                )
+                self._js("vaultAppDone", True, n, dest)
+            except Exception as e:  # noqa: BLE001
+                self._js("vaultAppDone", False, 0, str(e))
+
+        threading.Thread(target=_work, daemon=True).start()
+        return {"started": True, "dest": dest}
+
+    # --- мост Android -> iPhone -----------------------------------------
+    def android_available(self):
+        return {"adb": androidmod.available()}
+
+    def android_devices(self):
+        if not androidmod.available():
+            return {"error": "adb_missing"}
+        return {"devices": androidmod.list_devices()}
+
+    def android_scan(self, serial):
+        if not androidmod.available():
+            return {"error": "adb_missing"}
+        try:
+            return {"counts": androidmod.scan(serial)}
+        except Exception as e:  # noqa: BLE001
+            return {"error": str(e)}
+
+    def android_cancel(self):
+        self._ab_cancel.set()
+
+    def android_bridge(self, serial, categories):
+        if not androidmod.available():
+            return {"error": "adb_missing"}
+        cats = set(categories or [])
+        media = {c for c in ("photos", "videos") if c in cats}
+        folder = {c for c in ("files", "music", "contacts") if c in cats}
+        if not media and not folder:
+            return {"error": "nothing"}
+
+        udid = None
+        if media:
+            if not self._dev:
+                self.get_device()
+            if not self._dev:
+                return {"error": "no_iphone"}
+            udid = self._dev.udid
+
+        dest = None
+        if folder:
+            res = self.window.create_file_dialog(webview.FOLDER_DIALOG)
+            if not res:
+                return {"cancelled": True}
+            dest = res[0] if isinstance(res, (list, tuple)) else res
+
+        self._ab_cancel.clear()
+        threading.Thread(
+            target=self._android_worker,
+            args=(serial, media, folder, udid, dest), daemon=True,
+        ).start()
+        return {"started": True, "dest": dest}
+
+    def _ab_prog(self, pct, done, total, speed, f):
+        self._js("vaultAbProgress", pct,
+                 {"done": done, "total": total, "speed": speed, "file": f})
+
+    def _android_worker(self, serial, media, folder, udid, dest):
+        cancelled = self._ab_cancel.is_set
+        summary = {"phone": 0, "skipped": 0, "folder": dest, "folder_n": 0,
+                   "contacts": 0}
+        staging = None
+        try:
+            self._js("vaultAbStart")
+
+            if media:
+                staging = tempfile.mkdtemp(prefix="vault_android_")
+                self._js("vaultAbPhase", "pull_media")
+                dirs = sorted(set(
+                    androidmod.DIRS["photos"] + androidmod.DIRS["videos"]))
+                androidmod.pull_dirs(
+                    serial, dirs, staging, on_progress=self._ab_prog,
+                    on_log=lambda s: self._js("vaultLog", s), cancelled=cancelled)
+                if cancelled():
+                    self._js("vaultAbDone", False, "cancelled")
+                    return
+                files = androidmod.collect_media(
+                    staging, want_video="videos" in media,
+                    want_photo="photos" in media)
+                # проверка свободного места на iPhone
+                need = 0
+                for fp in files:
+                    try:
+                        need += os.path.getsize(fp)
+                    except OSError:
+                        pass
+                free = appdata.free_space(udid)
+                if free and need and free < need:
+                    self._js("vaultAbDone", False,
+                             {"error": "no_space", "need": need, "free": free})
+                    return
+                self._js("vaultAbPhase", "push")
+                res = appdata.push_media(
+                    udid, files, on_log=lambda s: self._js("vaultLog", s),
+                    on_progress=self._ab_prog)
+                summary["phone"] = res.get("n", 0)
+                summary["skipped"] = res.get("skipped", 0)
+
+            if folder and not cancelled():
+                self._js("vaultAbPhase", "pull_folder")
+                dirs = []
+                if "files" in folder:
+                    dirs += androidmod.DIRS["files"]
+                if "music" in folder:
+                    dirs += androidmod.DIRS["music"]
+                if dirs:
+                    summary["folder_n"] = androidmod.pull_dirs(
+                        serial, sorted(set(dirs)), dest, on_progress=self._ab_prog,
+                        on_log=lambda s: self._js("vaultLog", s), cancelled=cancelled)
+                if "contacts" in folder and not cancelled():
+                    self._js("vaultAbPhase", "contacts")
+                    vcf = os.path.join(dest, "contacts.vcf")
+                    summary["contacts"] = androidmod.export_contacts(
+                        serial, vcf, on_log=lambda s: self._js("vaultLog", s))
+
+            self._js("vaultAbDone", True, summary)
+        except Exception as e:  # noqa: BLE001
+            self._js("vaultAbDone", False, str(e))
+        finally:
+            if staging:
+                try:
+                    shutil.rmtree(staging, ignore_errors=True)
+                except Exception:  # noqa: BLE001
+                    pass
+
+    def open_folder(self, path):
+        """Открыть папку в системном файловом менеджере."""
+        if not path or not os.path.exists(path):
+            return {"error": "not_found"}
+        try:
+            if sys.platform == "darwin":
+                subprocess.Popen(["open", path])
+            elif sys.platform.startswith("win"):
+                os.startfile(path)  # type: ignore[attr-defined]  # noqa: S606
+            else:
+                subprocess.Popen(["xdg-open", path])
+        except Exception as e:  # noqa: BLE001
+            return {"error": str(e)}
+        return {"ok": True}
+
+    def open_url(self, url):
+        """Открыть ссылку в браузере по умолчанию."""
+        if not url or not str(url).startswith(("http://", "https://")):
+            return {"error": "bad_url"}
+        try:
+            webbrowser.open(url)
+        except Exception as e:  # noqa: BLE001
+            return {"error": str(e)}
+        return {"ok": True}
+
+    # --- версия и проверка обновлений -----------------------------------
+    def app_version(self):
+        return {"version": __version__}
+
+    def check_update(self):
+        """Проверить последний релиз на GitHub (тихо, без ошибок наружу)."""
+        try:
+            return updatesmod.check(__version__)
+        except Exception:  # noqa: BLE001
+            return {"update": False}
+
+
+def _backup_encrypted(path: str, udid: str) -> bool:
+    """Зашифрована ли копия — по флагу IsEncrypted в Manifest.plist."""
+    mp = os.path.join(path, udid, "Manifest.plist")
+    try:
+        with open(mp, "rb") as fh:
+            return bool(plistlib.load(fh).get("IsEncrypted"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _model(product_type: str) -> str:
+    """Короткое человекочитаемое имя по ProductType, если известно."""
+    names = {
+        "iPhone16,2": "iPhone 15 Pro Max", "iPhone16,1": "iPhone 15 Pro",
+        "iPhone15,5": "iPhone 15 Plus", "iPhone15,4": "iPhone 15",
+        "iPhone15,3": "iPhone 14 Pro Max", "iPhone15,2": "iPhone 14 Pro",
+        "iPhone14,8": "iPhone 14 Plus", "iPhone14,7": "iPhone 14",
+    }
+    return names.get(product_type, product_type)
+
+
+def main():
+    api = Api()
+    window = webview.create_window(
+        "Vault", os.path.join(WEB_DIR, "index.html"),
+        js_api=api, width=760, height=1000, min_size=(620, 680),
+        background_color="#eef0f5",
+    )
+    api.window = window
+
+    def on_show():
+        try:
+            window.restore()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            window.show()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def on_cancel():
+        api.cancel()
+
+    def on_closing():
+        # Идёт копирование → не выходим, а прячем окно (процесс живёт в трее).
+        # В простое — обычное закрытие.
+        if api._busy and getattr(api.tray, "available", False):
+            try:
+                window.hide()
+            except Exception:  # noqa: BLE001
+                pass
+            return False
+        return True
+
+    def on_quit():
+        try:
+            if api.tray:
+                api.tray.stop()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            window.destroy()
+        except Exception:  # noqa: BLE001
+            try:
+                webview.destroy()
+            except Exception:  # noqa: BLE001
+                pass
+
+    tray = traymod.create_tray(on_show=on_show, on_cancel=on_cancel, on_quit=on_quit)
+    api.tray = tray
+
+    try:
+        window.events.closing += on_closing
+    except Exception:  # noqa: BLE001
+        pass
+
+    if sys.platform == "darwin":
+        # На macOS значок строится в главном потоке уже после старта Cocoa-цикла.
+        webview.start(tray.start)
+    else:
+        # Windows / Linux: pystray крутится в фоновом потоке.
+        tray.start()
+        webview.start()
+
+
+if __name__ == "__main__":
+    main()

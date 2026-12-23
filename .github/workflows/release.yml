@@ -1,0 +1,81 @@
+name: Build & Release
+
+# Сборка Vault на реальных macOS и Windows и публикация в GitHub Release.
+# Триггер: пуш тега вида v1.0.0  (или запуск вручную для проверки сборки).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macOS
+          - os: windows-latest
+            name: Windows
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller pywebview pystray pillow pymobiledevice3 iOSbackup
+
+      - name: Build app (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          pyinstaller --noconfirm --clean --windowed --name Vault \
+            --add-data "web:web" \
+            --collect-all webview \
+            --collect-all pymobiledevice3 \
+            --collect-all iOSbackup \
+            app.py
+          cd dist && ditto -c -k --sequesterRsrc --keepParent Vault.app Vault-macOS.zip
+
+      - name: Build app (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          pyinstaller --noconfirm --clean --windowed --name Vault `
+            --add-data "web;web" `
+            --collect-all webview `
+            --collect-all pymobiledevice3 `
+            --collect-all iOSbackup `
+            app.py
+          Compress-Archive -Path dist/Vault/* -DestinationPath dist/Vault-Windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vault-${{ matrix.name }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Publish to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/**/*.zip
+          generate_release_notes: true
+          draft: false

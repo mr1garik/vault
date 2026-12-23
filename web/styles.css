@@ -1,6 +1,6 @@
 /* ===== Vault — дизайн-система · ультра-минимализм (light + dark) ===== */
 :root{
-  --canvas:#ffffff;
+  --canvas:#f3f3f5;   /* мягко-серый фон: белые карточки читаются как поверхности */
   --card:#ffffff;
   --elev:#ffffff;
   --text:#101012;
@@ -11,7 +11,7 @@
   --subtle:rgba(17,17,19,.045);
   --subtle-hover:rgba(17,17,19,.08);
   --hover:rgba(17,17,19,.035);
-  --field:#f6f6f7;
+  --field:#e9e9ec;
   --track:rgba(17,17,19,.10);
   --accent:#17171b;
   --on-accent:#ffffff;

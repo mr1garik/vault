@@ -563,6 +563,7 @@ function showProgress(on) {
 function setProgress(pct, speed, done, total) {
   $('#progBar').style.width = pct + '%';
   $('#progPct').textContent = pct + '%';
+  const trt = $('#turtle'); if (trt) trt.style.left = Math.max(0, Math.min(100, pct)) + '%';
   if (speed != null) $('#progSpeed').textContent = t('speed') + ': ' + fmtSize(speed) + '/s';
   if (total) $('#progSize').textContent = fmtSize(done) + ' ' + t('of') + ' ~' + fmtSize(total);
 }

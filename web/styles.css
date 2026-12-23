@@ -312,6 +312,16 @@ body{
 #progBox.reconnecting #progTitle{color:var(--orange);font-weight:500}
 #progBox.reconnecting .progline{animation:reconPulse 1.2s ease-in-out infinite}
 #progBox.reconnecting .progline i{background:var(--orange)!important}
+/* ===== Маскот: черепаха (Lucide), ползущая по кромке прогресса ===== */
+.turtle-lane{position:relative;height:22px;margin-bottom:-12px;pointer-events:none}
+.turtle{position:absolute;bottom:-6px;left:0;width:26px;height:26px;color:var(--muted);
+  transform:translateX(-50%);transform-origin:bottom center;
+  transition:left .4s linear;will-change:left,transform;
+  animation:trWalk .72s ease-in-out infinite}
+@keyframes trWalk{0%{transform:translate(-50%,0) rotate(-2.6deg)}
+  50%{transform:translate(-50%,-1.6px) rotate(2.6deg)}
+  100%{transform:translate(-50%,0) rotate(-2.6deg)}}
+#progBox.reconnecting .turtle{color:var(--orange);animation-play-state:paused}
 @keyframes reconPulse{0%,100%{opacity:1}50%{opacity:.45}}
 
 /* ---- Log ---- */
@@ -606,6 +616,7 @@ body{
 @media (prefers-reduced-motion:reduce){
   *,.browse:not(.hide),.overlay:not(.hide),.wrap>*{animation:none!important}
   .brand:hover .mark svg .vspokes,.brand:hover .mark svg .varrows{transform:none}
+  .turtle{transition:none}
 }
 
 /* ===== Пароли ===== */

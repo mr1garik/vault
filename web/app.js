@@ -64,6 +64,7 @@ const I18N = {
     nt_title: 'Нужны утилиты libimobiledevice',
     nt_sub: 'Vault использует их для связи с iPhone по USB. Установите их один раз для вашей системы:',
     nt_retry: 'Проверить снова', nt_help: 'Открыть инструкцию', nt_missing: 'Не найдено:',
+    space_warn: 'На диске может не хватить места: копия до {need}, свободно {free}. Продолжить всё равно?',
     saved_copies: 'Сохранённые копии', browse_title: 'Содержимое копии',
     delete: 'Удалить', deleted: 'Копия удалена', delete_fail: 'Не удалось удалить копию',
     delete_confirm: 'Удалить копию от {date}? Это действие необратимо.',
@@ -163,6 +164,7 @@ const I18N = {
     nt_title: 'libimobiledevice tools required',
     nt_sub: 'Vault uses them to talk to the iPhone over USB. Install them once for your system:',
     nt_retry: 'Check again', nt_help: 'Open instructions', nt_missing: 'Not found:',
+    space_warn: 'The disk may run out of space: backup up to {need}, {free} free. Continue anyway?',
     saved_copies: 'Saved backups', browse_title: 'Backup contents',
     delete: 'Delete', deleted: 'Backup deleted', delete_fail: 'Could not delete the backup',
     delete_confirm: 'Delete the backup from {date}? This cannot be undone.',
@@ -262,6 +264,7 @@ const I18N = {
     nt_title: 'Потрібні утиліти libimobiledevice',
     nt_sub: 'Vault використовує їх для зв’язку з iPhone через USB. Встановіть їх один раз для вашої системи:',
     nt_retry: 'Перевірити знову', nt_help: 'Відкрити інструкцію', nt_missing: 'Не знайдено:',
+    space_warn: 'На диску може забракнути місця: копія до {need}, вільно {free}. Продовжити попри це?',
     saved_copies: 'Збережені копії', browse_title: 'Вміст копії',
     delete: 'Видалити', deleted: 'Копію видалено', delete_fail: 'Не вдалося видалити копію',
     delete_confirm: 'Видалити копію від {date}? Цю дію не можна скасувати.',
@@ -1990,7 +1993,7 @@ function hideToolsMissing() {
   $('#noTools').classList.add('hide');
 }
 
-function startBackup() {
+async function startBackup() {
   const a = api(); if (!a) return;
   const enc = $('#encToggle').checked;
   const pw = enc ? $('#pwInput').value : '';
@@ -2004,6 +2007,11 @@ function startBackup() {
       return;
     }
   }
+  try {
+    const sp = await a.check_space();
+    if (sp && sp.ok === false &&
+        !confirm(t('space_warn', { need: fmtSize(sp.need || 0), free: fmtSize(sp.free || 0) }))) return;
+  } catch (e) { /* не смогли проверить место — не мешаем */ }
   a.start_backup(enc, pw);
 }
 

@@ -94,6 +94,28 @@ def _no_window() -> int:
     return 0
 
 
+def disk_usage(udid: str):
+    """(ёмкость, занято) устройства в байтах, или (None, None), если не узнать."""
+    def _val(key: str):
+        try:
+            r = _run("ideviceinfo", "-u", udid,
+                     "-q", "com.apple.disk_usage", "-k", key, timeout=15)
+        except Exception:  # noqa: BLE001
+            return None
+        if r.returncode != 0:
+            return None
+        try:
+            return int(r.stdout.strip())
+        except (ValueError, AttributeError):
+            return None
+    cap = _val("TotalDiskCapacity")
+    avail = _val("TotalDataAvailable")
+    if cap is None or avail is None:
+        return (None, None)
+    used = cap - avail
+    return (cap, used if used >= 0 else None)
+
+
 # ---------------------------------------------------------------------------
 # Информация об устройстве
 # ---------------------------------------------------------------------------

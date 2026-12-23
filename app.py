@@ -88,6 +88,17 @@ def _fmt(n: float) -> str:
     return f"{n:.1f} ГБ"
 
 
+def _free_space(path: str):
+    """Свободно байт на диске назначения (ищем ближайшую существующую папку)."""
+    p = os.path.abspath(path)
+    while p and not os.path.isdir(p):
+        parent = os.path.dirname(p)
+        if parent == p:
+            break
+        p = parent
+    return shutil.disk_usage(p).free
+
+
 class Api:
     def __init__(self):
         self._cfg = _load_config()
@@ -126,8 +137,16 @@ class Api:
         if not self._dev:
             return None
         d = self._dev
-        return {"name": d.name, "model": _model(d.model), "ios": d.ios,
+        info = {"name": d.name, "model": _model(d.model), "ios": d.ios,
                 "udid": d.udid}
+        try:
+            cap, used = imobile.disk_usage(d.udid)
+            if cap and used is not None:
+                info["capacity"] = cap
+                info["used"] = used
+        except Exception:  # noqa: BLE001
+            pass
+        return info
 
     def list_backups(self):
         if not self._dev:
@@ -168,6 +187,23 @@ class Api:
             return {"ok": True}
         except Exception as e:  # noqa: BLE001
             return {"error": str(e)}
+
+    def check_space(self):
+        """Перед бэкапом: хватает ли места на диске назначения под копию."""
+        try:
+            free = _free_space(self.base)
+        except Exception:  # noqa: BLE001  (не смогли узнать — не мешаем)
+            return {"ok": True}
+        need = None
+        if self._dev:
+            try:
+                _cap, need = imobile.disk_usage(self._dev.udid)
+            except Exception:  # noqa: BLE001
+                need = None
+        if need and free is not None and free < need:
+            return {"ok": False, "free": free, "need": need,
+                    "free_h": _fmt(free), "need_h": _fmt(need)}
+        return {"ok": True, "free": free}
 
     # --- бэкап -----------------------------------------------------------
     def start_backup(self, encrypt=False, password=""):

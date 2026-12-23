@@ -57,10 +57,15 @@ class ToolsMissingError(RuntimeError):
     pass
 
 
+def missing_tools() -> list:
+    """Список недостающих утилит libimobiledevice (пустой — всё на месте)."""
+    needed = ["idevice_id", "ideviceinfo", "idevicepair", "idevicebackup2"]
+    return [t for t in needed if _find(t) is None]
+
+
 def check_tools() -> None:
     """Проверить, что все нужные утилиты на месте. Иначе — понятная ошибка."""
-    needed = ["idevice_id", "ideviceinfo", "idevicepair", "idevicebackup2"]
-    missing = [t for t in needed if _find(t) is None]
+    missing = missing_tools()
     if missing:
         raise ToolsMissingError(
             "Не найдены утилиты libimobiledevice: "

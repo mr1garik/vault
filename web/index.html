@@ -115,6 +115,34 @@
     <button class="textbtn" id="ubLater" data-i18n="upd_later">Позже</button>
   </div>
 
+  <!-- Экран: не установлены утилиты libimobiledevice -->
+  <div class="card notools hide" id="noTools">
+    <div class="nt-ic">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+        <path d="M14.7 6.3a3.7 3.7 0 0 1-4.9 4.9l-5 5a1.8 1.8 0 1 0 2.5 2.5l5-5a3.7 3.7 0 0 0 4.9-4.9l-2 2-2.5-.5-.5-2.5 2-2Z"
+          stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h2 data-i18n="nt_title">Нужны утилиты libimobiledevice</h2>
+    <p class="nt-sub" data-i18n="nt_sub">Vault использует их для связи с iPhone по USB. Установите их один раз для вашей системы:</p>
+    <div class="nt-os" id="ntOs">
+      <button data-os="darwin">macOS</button>
+      <button data-os="win32">Windows</button>
+      <button data-os="linux">Linux</button>
+    </div>
+    <div class="nt-cmd">
+      <code id="ntCmd">brew install libimobiledevice</code>
+      <button class="nt-copy" id="ntCopy" aria-label="copy">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="nt-miss" id="ntMiss"></p>
+    <div class="nt-actions">
+      <button class="btn sm" id="ntRetry" data-i18n="nt_retry">Проверить снова</button>
+      <button class="textbtn" id="ntHelp" data-i18n="nt_help">Открыть инструкцию</button>
+    </div>
+  </div>
+
   <!-- Hero / device -->
   <div class="card hero">
     <div id="deviceBox" class="devicebox">

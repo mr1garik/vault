@@ -61,6 +61,9 @@ const I18N = {
     pw_confirm_ph: 'Повторите пароль',
     pw_warn: 'Потеряете этот пароль — восстановить копию будет невозможно.',
     pw_required: 'Введите пароль шифрования', pw_mismatch: 'Пароли не совпадают',
+    nt_title: 'Нужны утилиты libimobiledevice',
+    nt_sub: 'Vault использует их для связи с iPhone по USB. Установите их один раз для вашей системы:',
+    nt_retry: 'Проверить снова', nt_help: 'Открыть инструкцию', nt_missing: 'Не найдено:',
     saved_copies: 'Сохранённые копии', browse_title: 'Содержимое копии',
     delete: 'Удалить', deleted: 'Копия удалена', delete_fail: 'Не удалось удалить копию',
     delete_confirm: 'Удалить копию от {date}? Это действие необратимо.',
@@ -157,6 +160,9 @@ const I18N = {
     pw_confirm_ph: 'Repeat password',
     pw_warn: 'If you lose this password, the backup cannot be restored.',
     pw_required: 'Enter an encryption password', pw_mismatch: 'Passwords do not match',
+    nt_title: 'libimobiledevice tools required',
+    nt_sub: 'Vault uses them to talk to the iPhone over USB. Install them once for your system:',
+    nt_retry: 'Check again', nt_help: 'Open instructions', nt_missing: 'Not found:',
     saved_copies: 'Saved backups', browse_title: 'Backup contents',
     delete: 'Delete', deleted: 'Backup deleted', delete_fail: 'Could not delete the backup',
     delete_confirm: 'Delete the backup from {date}? This cannot be undone.',
@@ -253,6 +259,9 @@ const I18N = {
     pw_confirm_ph: 'Повторіть пароль',
     pw_warn: 'Якщо втратите цей пароль, відновити копію буде неможливо.',
     pw_required: 'Введіть пароль шифрування', pw_mismatch: 'Паролі не збігаються',
+    nt_title: 'Потрібні утиліти libimobiledevice',
+    nt_sub: 'Vault використовує їх для зв’язку з iPhone через USB. Встановіть їх один раз для вашої системи:',
+    nt_retry: 'Перевірити знову', nt_help: 'Відкрити інструкцію', nt_missing: 'Не знайдено:',
     saved_copies: 'Збережені копії', browse_title: 'Вміст копії',
     delete: 'Видалити', deleted: 'Копію видалено', delete_fail: 'Не вдалося видалити копію',
     delete_confirm: 'Видалити копію від {date}? Цю дію не можна скасувати.',
@@ -1928,6 +1937,8 @@ async function refresh() {
     }
     STATE.demo = false;
     const dev = await a.get_device();
+    if (dev && dev.error === 'no_tools') { showToolsMissing(dev); return; }
+    hideToolsMissing();
     setStatus(!!dev);
     setConnected(!!dev);
     if (dev) {
@@ -1951,6 +1962,32 @@ async function refresh() {
   } catch (e) {
     toast(t('err'), false);
   }
+}
+
+/* ---- Экран «нет утилит libimobiledevice» ---- */
+let NT_OS = 'darwin';
+const NT_CMD = {
+  darwin: 'brew install libimobiledevice',
+  win32: 'scoop install libimobiledevice',
+  linux: 'sudo apt install libimobiledevice-utils',
+};
+function ntRenderOs() {
+  $('#ntOs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.os === NT_OS));
+  $('#ntCmd').textContent = NT_CMD[NT_OS];
+}
+function showToolsMissing(info) {
+  NT_OS = (info && NT_CMD[info.os]) ? info.os : 'darwin';
+  document.body.classList.add('no-tools');
+  $('#noTools').classList.remove('hide');
+  ntRenderOs();
+  const miss = (info && info.missing) || [];
+  $('#ntMiss').textContent = miss.length ? t('nt_missing') + ' ' + miss.join(', ') : '';
+  setStatus(false); setConnected(false);
+}
+function hideToolsMissing() {
+  if (!document.body.classList.contains('no-tools')) return;
+  document.body.classList.remove('no-tools');
+  $('#noTools').classList.add('hide');
 }
 
 function startBackup() {
@@ -2014,6 +2051,15 @@ function wire() {
   $('#pwConfirm') && $('#pwConfirm').addEventListener('input', () => {
     $('#pwConfirm').closest('.field').classList.remove('mismatch');
   });
+  $('#ntOs') && $('#ntOs').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-os]'); if (!btn) return;
+    NT_OS = btn.dataset.os; ntRenderOs();
+  });
+  $('#ntCopy') && ($('#ntCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText($('#ntCmd').textContent); toast(t('pw_copied')); } catch (e) { /* ignore */ }
+  });
+  $('#ntRetry') && ($('#ntRetry').onclick = () => refresh());
+  $('#ntHelp') && ($('#ntHelp').onclick = () => { const a = api(); if (a && a.open_url) a.open_url('https://github.com/mr1garik/vault#readme'); });
   $('#btnBackup') && ($('#btnBackup').onclick = startBackup);
   $('#btnCancel') && ($('#btnCancel').onclick = () => { const a = api(); if (a) a.cancel(); });
   $('#btnChooseDir') && ($('#btnChooseDir').onclick = chooseDir);
@@ -2241,6 +2287,7 @@ window.addEventListener('DOMContentLoaded', () => {
     (dl[LANG] || dl.ru).forEach(log);
   }
   if (p.get('enc') === '1') { $('#encToggle').checked = true; $('#pwRow').classList.remove('hide'); $('#pwInput').value = $('#pwConfirm').value = 'Str0ng·Pass!2026'; $('#pwInput').dispatchEvent(new Event('input')); }
+  if (p.get('notools') === '1') { showToolsMissing({ missing: ['idevicebackup2'], os: p.get('os') || 'darwin' }); }
 
   // --- демо панели моста Android (для скриншотов) ---
   const ad = p.get('android');

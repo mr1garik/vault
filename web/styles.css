@@ -846,4 +846,27 @@ body{
 #backupsCount,#brCatSub,.row .s,.ilist .main span,.app-main span,
 .when,.cal-date .d{font-variant-numeric:tabular-nums}
 
+/* ===== Экран «не установлены утилиты libimobiledevice» ===== */
+body.no-tools .wrap > .card:not(#noTools),
+body.no-tools .wrap > .sec-h{display:none}
+.notools{display:flex;flex-direction:column;align-items:center;text-align:center;
+  gap:10px;padding:40px 32px}
+.notools .nt-ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;
+  color:var(--brand);background:var(--accent-soft);margin-bottom:4px}
+.notools h2{font-size:19px;font-weight:650;letter-spacing:-.02em}
+.nt-sub{font-size:13.5px;color:var(--muted);max-width:420px;line-height:1.45}
+.nt-os{display:flex;gap:6px;background:var(--field);border-radius:11px;padding:4px;margin-top:6px}
+.nt-os button{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:500;
+  padding:7px 16px;border-radius:8px;cursor:pointer;transition:background .15s,color .15s}
+.nt-os button.on{background:var(--card);color:var(--text);box-shadow:0 0 0 1px var(--line)}
+.nt-cmd{display:flex;align-items:center;gap:8px;background:var(--field);border:1px solid var(--line);
+  border-radius:12px;padding:12px 14px;margin-top:4px;max-width:460px;width:100%}
+.nt-cmd code{font-family:var(--mono);font-size:13px;color:var(--text);flex:1;text-align:left;
+  overflow-x:auto;white-space:nowrap}
+.nt-copy{flex:none;width:30px;height:30px;display:grid;place-items:center;border:0;background:none;
+  color:var(--faint);cursor:pointer;border-radius:8px;transition:color .15s,background .15s}
+.nt-copy:hover{color:var(--text);background:var(--subtle)}
+.nt-miss{font-size:12px;color:var(--faint);font-family:var(--mono)}
+.nt-actions{display:flex;align-items:center;gap:14px;margin-top:10px}
+
 .hide{display:none!important}

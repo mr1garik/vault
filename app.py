@@ -118,10 +118,9 @@ class Api:
         return {"dest": self.base, "encryption": enc}
 
     def get_device(self):
-        try:
-            imobile.check_tools()
-        except imobile.ToolsMissingError as e:
-            return {"error": str(e)}
+        missing = imobile.missing_tools()
+        if missing:
+            return {"error": "no_tools", "missing": missing, "os": sys.platform}
         devs = imobile.list_devices()
         self._dev = devs[0] if devs else None
         if not self._dev:

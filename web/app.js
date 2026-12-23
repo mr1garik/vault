@@ -71,7 +71,7 @@ const I18N = {
     no_backups_t: 'Пока нет копий', no_backups_s: 'Создайте первую резервную копию кнопкой выше.',
     search_ph: 'Поиск в этой категории…', select_all: 'Выбрать все', nothing_sel: 'Ничего не выбрано',
     extract_sel: 'Извлечь выбранное', back: 'Назад',
-    prog_copy: 'Копирование…', prog_restore: 'Восстановление…', speed: 'Скорость', last: 'последняя',
+    prog_copy: 'Копирование…', prog_restore: 'Восстановление…', prog_done: 'Готово', prog_failed: 'Не удалось', speed: 'Скорость', last: 'последняя',
     left_label: 'Осталось', eta_calc: 'оцениваю время…', u_sec: 'с', u_min: 'мин', u_hr: 'ч',
     reconnect_lost: 'Связь потеряна — жду переподключения…', reconnect_go: 'Продолжаю с места обрыва…',
     objects: 'объектов', of: 'из', selected: 'Выбрано', empty_found: 'Ничего не найдено',
@@ -171,7 +171,7 @@ const I18N = {
     no_backups_t: 'No backups yet', no_backups_s: 'Create your first backup with the button above.',
     search_ph: 'Search in this category…', select_all: 'Select all', nothing_sel: 'Nothing selected',
     extract_sel: 'Extract selected', back: 'Back',
-    prog_copy: 'Copying…', prog_restore: 'Restoring…', speed: 'Speed', last: 'latest',
+    prog_copy: 'Copying…', prog_restore: 'Restoring…', prog_done: 'Done', prog_failed: 'Failed', speed: 'Speed', last: 'latest',
     left_label: 'Remaining', eta_calc: 'estimating…', u_sec: 's', u_min: 'min', u_hr: 'h',
     reconnect_lost: 'Connection lost — waiting for device…', reconnect_go: 'Resuming where it stopped…',
     objects: 'items', of: 'of', selected: 'Selected', empty_found: 'Nothing found',
@@ -271,7 +271,7 @@ const I18N = {
     no_backups_t: 'Поки немає копій', no_backups_s: 'Створіть першу резервну копію кнопкою вище.',
     search_ph: 'Пошук у цій категорії…', select_all: 'Вибрати всі', nothing_sel: 'Нічого не вибрано',
     extract_sel: 'Видобути вибране', back: 'Назад',
-    prog_copy: 'Копіювання…', prog_restore: 'Відновлення…', speed: 'Швидкість', last: 'остання',
+    prog_copy: 'Копіювання…', prog_restore: 'Відновлення…', prog_done: 'Готово', prog_failed: 'Не вдалося', speed: 'Швидкість', last: 'остання',
     left_label: 'Залишилось', eta_calc: 'оцінюю час…', u_sec: 'с', u_min: 'хв', u_hr: 'год',
     reconnect_lost: 'Зв’язок втрачено — чекаю на пристрій…', reconnect_go: 'Продовжую з місця обриву…',
     objects: 'об’єктів', of: 'з', selected: 'Вибрано', empty_found: 'Нічого не знайдено',
@@ -2220,14 +2220,27 @@ window.vaultUpdDone = (ok, pth) => {
   else toast(pth || t('upd_dl_fail'), false);
 };
 window.vaultLog = (msg) => log(msg);
+// Концовка прогресса: черепаха доигрывает реакцию (успех/сбой), затем прогресс скрывается.
+function endProgress(kind, after) {
+  const box = $('#progBox');
+  const done = () => { if (after) after(); };
+  if (!box || box.classList.contains('hide')) { done(); return; }
+  box.classList.remove('reconnecting', 'done', 'failed');
+  if (kind === 'done') { setProgress(100); $('#progTitle').textContent = t('prog_done'); box.classList.add('done'); }
+  else { $('#progTitle').textContent = t('prog_failed'); box.classList.add('failed'); }
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  setTimeout(() => { box.classList.remove('done', 'failed'); showProgress(false); done(); }, reduce ? 150 : (kind === 'done' ? 1350 : 1200));
+}
 window.vaultDone = (ok, msg) => {
   PROG = null;
-  showProgress(false);
   if (msg) log(msg);
-  setStatus(true);
-  refresh();
+  endProgress(ok === false ? 'fail' : 'done', () => { setStatus(true); refresh(); });
 };
-window.vaultError = (msg) => { PROG = null; showProgress(false); if (msg) { log(t('err') + ': ' + msg); toast(msg, false); } };
+window.vaultError = (msg) => {
+  PROG = null;
+  if (msg) { log(t('err') + ': ' + msg); toast(msg, false); }
+  endProgress('fail');
+};
 window.vaultDevice = () => refresh();
 
 /* --- demo data for preview --- */
@@ -2298,6 +2311,13 @@ window.addEventListener('DOMContentLoaded', () => {
       en: ['Device trusted.', 'Starting full backup…', 'Copying media library…', 'Receiving files'],
       uk: ['Пристрій довірено.', 'Починаю повний бекап…', 'Копіювання медіатеки…', 'Receiving files'] };
     (dl[LANG] || dl.ru).forEach(log);
+  }
+  if (p.get('state') === 'done' || p.get('state') === 'fail') {  // демо концовок черепахи
+    const ok = p.get('state') === 'done';
+    showProgress(true);
+    setProgress(ok ? 100 : 68, 13200000, (ok ? 10.4 : 7.1) * 1e9, 10400000000);
+    $('#progTitle').textContent = ok ? t('prog_done') : t('prog_failed');
+    $('#progBox').classList.add(ok ? 'done' : 'failed');
   }
   if (p.get('enc') === '1') { $('#encToggle').checked = true; $('#pwRow').classList.remove('hide'); $('#pwInput').value = $('#pwConfirm').value = 'Str0ng·Pass!2026'; $('#pwInput').dispatchEvent(new Event('input')); }
   if (p.get('notools') === '1') { showToolsMissing({ missing: ['idevicebackup2'], os: p.get('os') || 'darwin' }); }

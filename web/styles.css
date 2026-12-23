@@ -323,6 +323,25 @@ body{
   50%{transform:translate(-50%,-1.6px) rotate(2.6deg)}
   100%{transform:translate(-50%,0) rotate(-2.6deg)}}
 #progBox.reconnecting .turtle{color:var(--orange);animation-play-state:paused}
+/* концовки: успех — радостный подскок; сбой — мотает головой и оседает */
+#progBox.done .turtle{animation:trCheer 1.25s ease-in-out 1 both}
+#progBox.failed .turtle{animation:trOops 1.1s ease-in-out 1 both}
+@keyframes trCheer{
+  0%{transform:translate(-50%,0) scale(1,1)}
+  12%{transform:translate(-50%,1px) scale(1.14,.86)}
+  34%{transform:translate(-50%,-11px) scale(.9,1.12)}
+  50%{transform:translate(-50%,0) scale(1.12,.9)}
+  66%{transform:translate(-50%,-6px) scale(.95,1.06)}
+  82%{transform:translate(-50%,0) scale(1.06,.95)}
+  100%{transform:translate(-50%,0) scale(1,1)}}
+@keyframes trOops{
+  0%{transform:translate(-50%,0) rotate(0)}
+  14%{transform:translate(-50%,0) rotate(-10deg)}
+  30%{transform:translate(-50%,0) rotate(8deg)}
+  46%{transform:translate(-50%,0) rotate(-7deg)}
+  62%{transform:translate(-50%,0) rotate(5deg)}
+  78%{transform:translate(-50%,1px) rotate(-2deg)}
+  100%{transform:translate(-50%,3px) rotate(0);opacity:.5}}
 @keyframes reconPulse{0%,100%{opacity:1}50%{opacity:.45}}
 
 /* ---- Log ---- */

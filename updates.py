@@ -18,8 +18,9 @@ import re
 import sys
 import urllib.request
 
-# Подставляется при подготовке релиза (один и тот же плейсхолдер везде).
-REPO = "OWNER/REPO"
+# Репозиторий релизов на GitHub (owner/repo). Строку-гард ниже с литералом
+# "OWNER/REPO" НЕ менять — она отключает проверку, если забыли подставить репозиторий.
+REPO = "mr1garik/vault"
 _API = "https://api.github.com/repos/{repo}/releases/latest"
 
 

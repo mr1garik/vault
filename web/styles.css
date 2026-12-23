@@ -366,6 +366,13 @@ body{
 .sheet-h h3{font-size:20px;font-weight:600;letter-spacing:-.015em}
 .sheet-h p{color:var(--muted);font-size:13px;margin-top:3px}
 .sheet .foot{padding:14px 26px 22px;color:var(--muted);font-size:12.5px}
+.sheet-b{padding:4px 26px 8px;display:flex;flex-direction:column;gap:10px}
+.rm-lab{font-size:13px;color:var(--muted)}
+.rm-lab b{color:var(--text);font-weight:600}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;padding:14px 26px 22px}
+.btn.danger{background:var(--danger);color:#fff}
+.btn.danger:hover{opacity:.9}
+.btn.danger[disabled]{background:var(--btn-disabled);color:var(--faint)}
 
 /* ===== Браузер копии (извлечение файлов) ===== */
 .browse{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;

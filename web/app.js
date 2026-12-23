@@ -86,7 +86,8 @@ const I18N = {
     device_not_found: 'iPhone не найден', connect_cable: 'Подключите устройство кабелем',
     connect_title: 'Подключите iPhone', connect_s1: 'Подключите iPhone кабелем к компьютеру',
     connect_s2: 'Разблокируйте и нажмите «Доверять»', connect_wait: 'Ищу устройство…',
-    restore_confirm: 'Восстановление заменит все данные на iPhone содержимым копии от {date}. Устройство перезагрузится. Продолжить?',
+    restore_confirm: 'Восстановление заменит все данные на iPhone содержимым копии от {date}. Устройство перезагрузится.',
+    restore_title: 'Восстановление из копии', restore_type: 'Для подтверждения введите имя устройства:', restore_do: 'Восстановить',
     restore_pw: 'Введите пароль шифрования резервной копии:',
     log_found: 'Найдено устройство: iPhone Марии', log_ready: 'Готово к работе. Нажмите «Создать резервную копию».',
     cat_photos: 'Фото и видео', cat_messages: 'Сообщения', cat_contacts: 'Контакты', cat_notes: 'Заметки',
@@ -186,7 +187,8 @@ const I18N = {
     device_not_found: 'iPhone not found', connect_cable: 'Connect the device with a cable',
     connect_title: 'Connect your iPhone', connect_s1: 'Plug your iPhone into the computer with a cable',
     connect_s2: 'Unlock it and tap “Trust”', connect_wait: 'Looking for a device…',
-    restore_confirm: 'Restoring will replace all data on the iPhone with the backup from {date}. The device will restart. Continue?',
+    restore_confirm: 'Restoring will replace all data on the iPhone with the backup from {date}. The device will restart.',
+    restore_title: 'Restore from backup', restore_type: 'Type the device name to confirm:', restore_do: 'Restore',
     restore_pw: 'Enter the backup encryption password:',
     log_found: 'Device found: Maria’s iPhone', log_ready: 'Ready. Click “Create backup”.',
     cat_photos: 'Photos & video', cat_messages: 'Messages', cat_contacts: 'Contacts', cat_notes: 'Notes',
@@ -286,7 +288,8 @@ const I18N = {
     device_not_found: 'iPhone не знайдено', connect_cable: 'Підключіть пристрій кабелем',
     connect_title: 'Підключіть iPhone', connect_s1: 'Підключіть iPhone кабелем до комп’ютера',
     connect_s2: 'Розблокуйте та натисніть «Довіряти»', connect_wait: 'Шукаю пристрій…',
-    restore_confirm: 'Відновлення замінить усі дані на iPhone вмістом копії від {date}. Пристрій перезавантажиться. Продовжити?',
+    restore_confirm: 'Відновлення замінить усі дані на iPhone вмістом копії від {date}. Пристрій перезавантажиться.',
+    restore_title: 'Відновлення з копії', restore_type: 'Для підтвердження введіть назву пристрою:', restore_do: 'Відновити',
     restore_pw: 'Введіть пароль шифрування резервної копії:',
     log_found: 'Знайдено пристрій: iPhone Марії', log_ready: 'Готово до роботи. Натисніть «Створити резервну копію».',
     cat_photos: 'Фото та відео', cat_messages: 'Повідомлення', cat_contacts: 'Контакти', cat_notes: 'Нотатки',
@@ -559,6 +562,9 @@ async function doDelete(b) {
 function showProgress(on) {
   $('#idleBox').classList.toggle('hide', on);
   $('#progBox').classList.toggle('hide', !on);
+  // во время операции нельзя менять папку и шифрование (футган)
+  const cd = $('#btnChooseDir'); if (cd) cd.disabled = on;
+  const et = $('#encToggle'); if (et) et.disabled = on;
 }
 function setProgress(pct, speed, done, total) {
   $('#progBar').style.width = pct + '%';
@@ -2020,15 +2026,44 @@ async function startBackup() {
   a.start_backup(enc, pw);
 }
 
-function doRestore(b) {
+// Подтверждение необратимого восстановления: нужно ввести имя устройства.
+function confirmRestore(b) {
+  return new Promise((resolve) => {
+    const name = ($('.device-meta .name') && $('.device-meta .name').textContent || '').trim();
+    const need = name || 'RESTORE';
+    const ov = document.createElement('div');
+    ov.className = 'overlay';
+    ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rmTitle">
+        <div class="sheet-h"><h3 id="rmTitle">${_aesc(t('restore_title'))}</h3>
+          <p>${_aesc(t('restore_confirm', { date: b.date }))}</p></div>
+        <div class="sheet-b">
+          <label class="rm-lab" for="rmName">${_aesc(t('restore_type'))} <b>${_aesc(need)}</b></label>
+          <div class="field"><input id="rmName" type="text" autocomplete="off" spellcheck="false" placeholder="${_aesc(need)}"></div>
+          ${b.encrypted ? `<div class="field"><input id="rmPw" type="password" autocomplete="off" placeholder="${_aesc(t('restore_pw'))}"></div>` : ''}
+        </div>
+        <div class="modal-actions">
+          <button class="btn sm ghost" id="rmCancel">${_aesc(t('cancel'))}</button>
+          <button class="btn sm danger" id="rmGo" disabled>${_aesc(t('restore_do'))}</button>
+        </div></div>`;
+    document.body.appendChild(ov);
+    const nameI = ov.querySelector('#rmName'), pwI = ov.querySelector('#rmPw'), go = ov.querySelector('#rmGo');
+    const valid = () => need.toLowerCase() === (nameI.value || '').trim().toLowerCase() && (!b.encrypted || (pwI.value || '').length > 0);
+    const sync = () => { go.disabled = !valid(); };
+    nameI.addEventListener('input', sync); if (pwI) pwI.addEventListener('input', sync);
+    const close = (res) => { document.removeEventListener('keydown', onKey); ov.remove(); resolve(res); };
+    const onKey = (e) => { if (e.key === 'Escape') close(null); else if (e.key === 'Enter' && valid()) close({ pw: b.encrypted ? pwI.value : '' }); };
+    document.addEventListener('keydown', onKey);
+    ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(null); });
+    ov.querySelector('#rmCancel').onclick = () => close(null);
+    go.onclick = () => { if (valid()) close({ pw: b.encrypted ? pwI.value : '' }); };
+    setTimeout(() => nameI.focus(), 30);
+  });
+}
+async function doRestore(b) {
   const a = api(); if (!a || !b) return;
-  if (!confirm(t('restore_confirm', { date: b.date }))) return;
-  let pw = '';
-  if (b.encrypted) {
-    pw = prompt(t('restore_pw')) || '';
-    if (!pw) return;
-  }
-  a.restore(b.path, pw);
+  const res = await confirmRestore(b);
+  if (!res) return;
+  a.restore(b.path, res.pw);
 }
 
 async function chooseDir() {

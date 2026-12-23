@@ -821,4 +821,12 @@ body{
 .btn:focus-visible,.langsw button:focus-visible,.fchip:focus-visible{outline-offset:3px}
 *:focus:not(:focus-visible){outline:none}
 
+/* ===== Artifact Design: типографическая полировка ===== */
+/* заголовки не оставляют «висячих» слов на отдельной строке */
+.device-meta .name,.sec-h h2,.bhead .ttl h3,.pv-b h3,.empty-backups b{text-wrap:balance}
+/* табличные цифры там, где числа встают в колонки (влияет только на ширину цифр) */
+#storageText,#storagePct,#progPct,#progSize,#progSpeed,#progEta,
+#backupsCount,#brCatSub,.row .s,.ilist .main span,.app-main span,
+.when,.cal-date .d{font-variant-numeric:tabular-nums}
+
 .hide{display:none!important}

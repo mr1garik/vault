@@ -98,7 +98,7 @@ const I18N = {
     fmt_files: 'любые файлы → как есть', fmt_passwords: 'связка ключей → .csv', fmt_appdata: 'файлы приложения → как есть',
     pw_prompt: 'Введите пароль зашифрованной копии, чтобы показать пароли:',
     pw_unlock: 'Показать', pw_show: 'Показать', pw_hide: 'Скрыть', pw_copy: 'Скопировать',
-    pw_copied: 'Скопировано', pw_export: 'Экспорт в CSV', pw_sites: 'Сайты и приложения', pw_wifi: 'Wi‑Fi',
+    pw_copied: 'Скопировано', pw_copied_clear: 'Скопировано · очистится через 30 с', pw_export_warn: 'Экспорт сохранит все пароли в CSV открытым текстом, без шифрования. Любой, у кого есть доступ к файлу, сможет их прочитать. Продолжить?', pw_export: 'Экспорт в CSV', pw_sites: 'Сайты и приложения', pw_wifi: 'Wi‑Fi',
     pw_binary: 'нечитаемо', pw_only_enc: 'Пароли доступны только из зашифрованной копии.',
     pw_err_lib: 'Для чтения паролей нужен пакет iOSbackup (pip install iOSbackup).',
     pw_err_open: 'Неверный пароль или копия не зашифрована.',
@@ -199,7 +199,7 @@ const I18N = {
     fmt_files: 'any files → as-is', fmt_passwords: 'keychain → .csv', fmt_appdata: 'app files → as-is',
     pw_prompt: 'Enter the encrypted backup password to reveal passwords:',
     pw_unlock: 'Reveal', pw_show: 'Show', pw_hide: 'Hide', pw_copy: 'Copy',
-    pw_copied: 'Copied', pw_export: 'Export to CSV', pw_sites: 'Sites & apps', pw_wifi: 'Wi‑Fi',
+    pw_copied: 'Copied', pw_copied_clear: 'Copied · clears in 30 s', pw_export_warn: 'Export saves every password to a CSV in plain text, unencrypted. Anyone with access to the file can read them. Continue?', pw_export: 'Export to CSV', pw_sites: 'Sites & apps', pw_wifi: 'Wi‑Fi',
     pw_binary: 'unreadable', pw_only_enc: 'Passwords are available only from an encrypted backup.',
     pw_err_lib: 'Reading passwords needs the iOSbackup package (pip install iOSbackup).',
     pw_err_open: 'Wrong password or the backup is not encrypted.',
@@ -300,7 +300,7 @@ const I18N = {
     fmt_files: 'будь-які файли → як є', fmt_passwords: 'в’язка ключів → .csv', fmt_appdata: 'файли застосунку → як є',
     pw_prompt: 'Введіть пароль зашифрованої копії, щоб показати паролі:',
     pw_unlock: 'Показати', pw_show: 'Показати', pw_hide: 'Сховати', pw_copy: 'Копіювати',
-    pw_copied: 'Скопійовано', pw_export: 'Експорт у CSV', pw_sites: 'Сайти та застосунки', pw_wifi: 'Wi‑Fi',
+    pw_copied: 'Скопійовано', pw_copied_clear: 'Скопійовано · очиститься за 30 с', pw_export_warn: 'Експорт збереже всі паролі у CSV відкритим текстом, без шифрування. Будь-хто з доступом до файлу зможе їх прочитати. Продовжити?', pw_export: 'Експорт у CSV', pw_sites: 'Сайти та застосунки', pw_wifi: 'Wi‑Fi',
     pw_binary: 'нечитабельно', pw_only_enc: 'Паролі доступні лише із зашифрованої копії.',
     pw_err_lib: 'Для читання паролів потрібен пакет iOSbackup (pip install iOSbackup).',
     pw_err_open: 'Невірний пароль або копія не зашифрована.',
@@ -581,6 +581,7 @@ const PLAY = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor
 const CHEV_L = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" style="margin-right:2px"><path d="m14.5 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICON_FOLDER = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M3 7.5a2 2 0 0 1 2-2h3.6l1.7 2H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
 const ICON_FILE = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M6.5 3.5h7L19 9v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V5a1.5 1.5 0 0 1 1.5-1.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13 3.5V9h5.5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+let PW_CLEAR_T = null;  // таймер авто-очистки буфера после копирования пароля
 const BR ={ path: null, date: '', cat: 'photos', q: '',
   items: {}, sel: {}, counts: {}, loaded: {},
   filter: { year: null, month: null, day: null, place: null } };
@@ -1174,11 +1175,17 @@ function renderPasswords() {
     renderPasswords();
   });
   scroll.querySelectorAll('[data-copy]').forEach((b) => b.onclick = () => {
-    try { navigator.clipboard.writeText(b.dataset.copy); } catch (e) { /* no-op */ }
-    toast(t('pw_copied'));
+    const val = b.dataset.copy;
+    try { navigator.clipboard.writeText(val); } catch (e) { /* no-op */ }
+    toast(t('pw_copied_clear'));
+    clearTimeout(PW_CLEAR_T);  // авто-очистка буфера через 30 с, если там всё ещё этот пароль
+    PW_CLEAR_T = setTimeout(async () => {
+      try { if ((await navigator.clipboard.readText()) === val) await navigator.clipboard.writeText(''); } catch (e) { /* нет доступа к буферу — не трогаем */ }
+    }, 30000);
   });
   const exp = $('#pwExport');
   if (exp) exp.onclick = async () => {
+    if (!confirm(t('pw_export_warn'))) return;  // CSV — открытый текст
     const all = [...BR.pw.items, ...BR.pw.wifi];
     const a = api();
     if (!a) { toast(t('extracted_demo1')); return; }

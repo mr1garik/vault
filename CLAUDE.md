@@ -77,6 +77,8 @@ node --check web/app.js
 python3 -m py_compile app.py imobile.py extractor.py appdata.py passwords.py android.py updates.py tray.py
 # баланс скобок CSS: число "{" должно равняться числу "}"
 python3 -c "c=open('web/styles.css').read(); print(c.count('{'), c.count('}'))"
+# юнит-тесты чистой логики (updates.py, хелперы app.py) — без устройства
+python3 -m unittest discover -s tests
 ```
 
 Скриншоты UI — Playwright + предустановленный Chromium, открывая `web/index.html` с

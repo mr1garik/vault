@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Проверка синтаксиса фронтенда
+        run: node --check web/app.js
+
+      - name: Компиляция Python-модулей
+        run: >-
+          python -m py_compile
+          app.py imobile.py extractor.py appdata.py
+          passwords.py android.py updates.py tray.py
+
+      - name: Баланс скобок CSS
+        run: |
+          python - <<'PY'
+          c = open("web/styles.css", encoding="utf-8").read()
+          assert c.count("{") == c.count("}"), (c.count("{"), c.count("}"))
+          print("CSS braces balanced:", c.count("{"))
+          PY
+
+      - name: Юнит-тесты
+        run: python -m unittest discover -s tests -v

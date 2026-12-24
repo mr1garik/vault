@@ -145,8 +145,8 @@
     </div>
   </div>
 
-  <!-- Hero / device -->
-  <div class="card hero">
+  <!-- Пульт управления: устройство + память + действие в одном блоке -->
+  <div class="card pult">
     <div id="deviceBox" class="devicebox">
     <div class="phone">
       <svg width="78" height="150" viewBox="0 0 78 150">
@@ -188,7 +188,6 @@
             <span><em class="dot used"></em><span data-i18n="store_used">Занято</span></span>
             <span><em class="dot free"></em><span data-i18n="store_free">Свободно</span></span>
           </span>
-          <span id="storageRight" data-i18n="storage_right">последняя копия сегодня</span>
         </div>
       </div>
     </div>
@@ -235,11 +234,11 @@
         <div class="connect-wait"><span class="cspin"></span><span data-i18n="connect_wait">Ищу устройство…</span></div>
       </div>
     </div>
-  </div>
 
-  <!-- Backup action / progress -->
-  <div class="card pad">
-    <div id="idleBox">
+    <div class="pult-sep" aria-hidden="true"></div>
+
+    <div id="idleBox" class="pult-act">
+      <div class="pult-last" id="lastBackup"></div>
       <button class="btn" id="btnBackup">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
           <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5" stroke="currentColor"

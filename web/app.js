@@ -51,7 +51,7 @@ const I18N = {
     upd_checking: 'Проверяю…', upd_none: 'У вас последняя версия',
     upd_downloading: 'Скачивание… {p}%', upd_downloaded: 'Скачано — папка открыта',
     upd_dl_fail: 'Не удалось скачать обновление',
-    storage_right: 'последняя копия сегодня', storage_used: 'Занято {u} из {t}',
+    storage_right: 'последняя копия сегодня', last_backup: 'Последняя копия: {date}', last_backup_none: 'Копий ещё нет', storage_used: 'Занято {u} из {t}',
     store_used: 'Занято', store_free: 'Свободно',
     sample_device: 'iPhone Марии', btn_backup: 'Создать резервную копию',
     cap_full: 'Полная копия iPhone на этот компьютер', restore: 'Восстановить',
@@ -152,7 +152,7 @@ const I18N = {
     upd_checking: 'Checking…', upd_none: 'You have the latest version',
     upd_downloading: 'Downloading… {p}%', upd_downloaded: 'Downloaded — folder opened',
     upd_dl_fail: 'Could not download the update',
-    storage_right: 'last backup today', storage_used: '{u} of {t} used',
+    storage_right: 'last backup today', last_backup: 'Last backup: {date}', last_backup_none: 'No backups yet', storage_used: '{u} of {t} used',
     store_used: 'Used', store_free: 'Free',
     sample_device: 'Maria’s iPhone', btn_backup: 'Create backup',
     cap_full: 'Full iPhone backup to this computer', restore: 'Restore',
@@ -253,7 +253,7 @@ const I18N = {
     upd_checking: 'Перевіряю…', upd_none: 'У вас найновіша версія',
     upd_downloading: 'Завантаження… {p}%', upd_downloaded: 'Завантажено — теку відкрито',
     upd_dl_fail: 'Не вдалося завантажити оновлення',
-    storage_right: 'остання копія сьогодні', storage_used: 'Зайнято {u} з {t}',
+    storage_right: 'остання копія сьогодні', last_backup: 'Остання копія: {date}', last_backup_none: 'Копій ще немає', storage_used: 'Зайнято {u} з {t}',
     store_used: 'Зайнято', store_free: 'Вільно',
     sample_device: 'iPhone Марії', btn_backup: 'Створити резервну копію',
     cap_full: 'Повна копія iPhone на цей комп’ютер', restore: 'Відновити',
@@ -506,6 +506,8 @@ function setConnected(on) {
   const dev = $('#deviceBox'), con = $('#connectBox');
   if (dev) dev.classList.toggle('hide', !on);
   if (con) con.classList.toggle('hide', on);
+  const card = dev && dev.closest('.pult');   // пульт: без устройства прячем зону действия
+  if (card) card.classList.toggle('nodev', !on);
   const bb = $('#btnBackup'); if (bb) bb.disabled = !on;
   ['#btnRestore', '#btnView'].forEach((s) => { const b = $(s); if (b) b.disabled = !on; });
 }
@@ -514,6 +516,11 @@ function renderBackups(list) {
   STATE.backups = list;
   const el = $('#backupsList');
   $('#backupsCount').textContent = pluralCopies(list.length);
+  const lb = $('#lastBackup');   // строка статуса в пульте
+  if (lb) {
+    if (list.length) { lb.classList.remove('none'); lb.innerHTML = `<span class="lb-ic">${CHECK}</span>` + _aesc(t('last_backup', { date: list[0].date })); }
+    else { lb.classList.add('none'); lb.textContent = t('last_backup_none'); }
+  }
   el.innerHTML = '';
   if (!list.length) {
     el.innerHTML = `<div class="empty-backups">

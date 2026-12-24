@@ -107,7 +107,7 @@ const I18N = {
     app_need_dev: 'Подключите iPhone — данные приложений читаются вживую по USB.',
     app_err_lib: 'Для доступа к приложениям нужен пакет pymobiledevice3 (pip install pymobiledevice3).',
     app_sharing: 'файловый обмен', app_extract_btn: 'Извлечь данные',
-    app_scope_docs: 'Только Documents', app_scope_all: 'Весь контейнер',
+    app_scope_docs: 'Только Documents', app_scope_all: 'Весь контейнер', app_scope_group: 'Область',
     app_exporting: 'Извлечение данных приложения…', apps_empty: 'Приложения не найдены',
     app_pick_hint: 'Нажмите на приложение, чтобы просмотреть его данные',
     app_search_ph: 'Поиск приложения…', app_back_apps: 'Все приложения',
@@ -208,7 +208,7 @@ const I18N = {
     app_need_dev: 'Connect an iPhone — app data is read live over USB.',
     app_err_lib: 'App access needs the pymobiledevice3 package (pip install pymobiledevice3).',
     app_sharing: 'file sharing', app_extract_btn: 'Extract data',
-    app_scope_docs: 'Documents only', app_scope_all: 'Whole container',
+    app_scope_docs: 'Documents only', app_scope_all: 'Whole container', app_scope_group: 'Scope',
     app_exporting: 'Extracting app data…', apps_empty: 'No apps found',
     app_pick_hint: 'Tap an app to browse its data',
     app_search_ph: 'Search apps…', app_back_apps: 'All apps',
@@ -309,7 +309,7 @@ const I18N = {
     app_need_dev: 'Підключіть iPhone — дані застосунків читаються наживо по USB.',
     app_err_lib: 'Для доступу до застосунків потрібен пакет pymobiledevice3 (pip install pymobiledevice3).',
     app_sharing: 'файловий обмін', app_extract_btn: 'Видобути дані',
-    app_scope_docs: 'Лише Documents', app_scope_all: 'Увесь контейнер',
+    app_scope_docs: 'Лише Documents', app_scope_all: 'Увесь контейнер', app_scope_group: 'Область',
     app_exporting: 'Видобування даних застосунку…', apps_empty: 'Застосунків не знайдено',
     app_pick_hint: 'Натисніть застосунок, щоб переглянути його дані',
     app_search_ph: 'Пошук застосунку…', app_back_apps: 'Усі застосунки',
@@ -1281,26 +1281,30 @@ function renderAppList() {
   BR.counts.appdata = all.length;
   renderRail();
   const scope = BR.app.scope;
-  const toggle = `<div class="app-scope">
-    <button class="seg ${scope === 'all' ? 'on' : ''}" data-scope="all">${t('app_scope_all')}</button>
-    <button class="seg ${scope === 'docs' ? 'on' : ''}" data-scope="docs">${t('app_scope_docs')}</button>
+  const toggle = `<div class="app-scope" role="group" aria-label="${_aesc(t('app_scope_group'))}">
+    <button class="seg ${scope === 'all' ? 'on' : ''}" data-scope="all" aria-pressed="${scope === 'all' ? 'true' : 'false'}">${t('app_scope_all')}</button>
+    <button class="seg ${scope === 'docs' ? 'on' : ''}" data-scope="docs" aria-pressed="${scope === 'docs' ? 'true' : 'false'}">${t('app_scope_docs')}</button>
   </div>`;
-  const search = `<input id="appSearch" class="app-search" type="search" placeholder="${t('app_search_ph')}" value="${_aesc(BR.app.q)}">`;
+  const search = `<input id="appSearch" class="app-search" type="search" aria-label="${_aesc(t('app_search_ph'))}" placeholder="${t('app_search_ph')}" value="${_aesc(BR.app.q)}">`;
   const scroll = $('#brScroll');
   if (!all.length) { scroll.innerHTML = emptyState(t('apps_empty')); return; }
   const list = apps.map((ap) => `
-    <div class="app-row" data-bundle="${_aesc(ap.bundle)}" data-name="${_aesc(ap.name)}">
-      <div class="app-ic" style="background:${avColor(ap.name)}">${_aesc(initials(ap.name))}</div>
+    <div class="app-row" data-bundle="${_aesc(ap.bundle)}" data-name="${_aesc(ap.name)}" role="button" tabindex="0" aria-label="${_aesc(ap.name + ', ' + ap.bundle)}">
+      <div class="app-ic" style="background:${avColor(ap.name)}" aria-hidden="true">${_aesc(initials(ap.name))}</div>
       <div class="app-main"><b>${_aesc(ap.name)}</b><span>${_aesc(ap.bundle)}${ap.version ? ' · ' + _aesc(ap.version) : ''}${ap.sharing ? ' · ' + t('app_sharing') : ''}</span></div>
-      <button class="btn sm ghost app-get" data-bundle="${_aesc(ap.bundle)}">${ICON_DL}${t('app_extract_btn')}</button>
-      ${CHEV}
+      <button class="btn sm ghost app-get" data-bundle="${_aesc(ap.bundle)}" aria-label="${_aesc(t('app_extract_btn') + ': ' + ap.name)}">${ICON_DL}${t('app_extract_btn')}</button>
+      <span aria-hidden="true">${CHEV}</span>
     </div>`).join('') || emptyState(t('empty_found'));
   scroll.innerHTML = `<div class="app-head"><span class="app-hint">${t('app_pick_hint')}</span>${toggle}</div>${search}<div class="app-list">${list}</div>`;
   const si = $('#appSearch');
   if (si) si.oninput = (e) => { BR.app.q = e.target.value; const f = $('#brScroll .app-list'); if (f) renderAppList(); };
   scroll.querySelectorAll('[data-scope]').forEach((b) => b.onclick = () => { BR.app.scope = b.dataset.scope; renderAppList(); });
   scroll.querySelectorAll('.app-get').forEach((b) => b.onclick = (e) => { e.stopPropagation(); doAppExtract(b.dataset.bundle); });
-  scroll.querySelectorAll('.app-row').forEach((r) => r.onclick = () => openAppDir(r.dataset.bundle, r.dataset.name, '/'));
+  scroll.querySelectorAll('.app-row').forEach((r) => {
+    const open = () => openAppDir(r.dataset.bundle, r.dataset.name, '/');
+    r.onclick = open;
+    r.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+  });
   staggerIn();
 }
 
@@ -1364,13 +1368,23 @@ function renderAppBrowse() {
     body = emptyState(t('app_dir_empty'));
   } else {
     const sel = BR.app.sel;
-    body = '<div class="ilist">' + entries.map((e) => `
-      <div class="irow ${sel.has(e.path) ? 'sel' : ''}" data-path="${_aesc(e.path)}" data-dir="${e.dir ? 1 : 0}">
-        <span class="ck" data-pick></span>
-        <div class="fic ${e.dir ? 'dir' : ''}">${e.dir ? ICON_FOLDER : ICON_FILE}</div>
+    body = '<div class="ilist">' + entries.map((e) => {
+      const seld = sel.has(e.path);
+      // файл: вся строка — чекбокс (клик выбирает). папка: строка — кнопка (вход), .ck — чекбокс выбора
+      const rowA = e.dir
+        ? `role="button" tabindex="0" aria-label="${_aesc(e.name + ', ' + t('app_folder'))}"`
+        : `role="checkbox" tabindex="0" aria-checked="${seld ? 'true' : 'false'}" aria-label="${_aesc(e.name + ', ' + fmtSize(e.size || 0))}"`;
+      const ckA = e.dir
+        ? `role="checkbox" tabindex="0" aria-checked="${seld ? 'true' : 'false'}" aria-label="${_aesc(t('select_item') + ': ' + e.name)}"`
+        : 'aria-hidden="true"';
+      return `
+      <div class="irow ${seld ? 'sel' : ''}" data-path="${_aesc(e.path)}" data-dir="${e.dir ? 1 : 0}" ${rowA}>
+        <span class="ck" data-pick ${ckA}></span>
+        <div class="fic ${e.dir ? 'dir' : ''}" aria-hidden="true">${e.dir ? ICON_FOLDER : ICON_FILE}</div>
         <div class="main"><b>${_aesc(e.name)}</b><span>${e.dir ? t('app_folder') : fmtSize(e.size || 0)}</span></div>
-        ${e.dir ? CHEV : ''}
-      </div>`).join('') + '</div>';
+        ${e.dir ? `<span aria-hidden="true">${CHEV}</span>` : ''}
+      </div>`;
+    }).join('') + '</div>';
   }
 
   const n = BR.app.sel.size;
@@ -1387,19 +1401,35 @@ function renderAppBrowse() {
   $('#appAdd') && ($('#appAdd').onclick = () => appUpload(path));
   scroll.querySelectorAll('.crumb').forEach((c) => c.onclick = () => openAppDir(BR.app.bundle, BR.app.name, c.dataset.p));
   scroll.querySelectorAll('.irow').forEach((row) => {
-    row.onclick = (ev) => {
+    const act = (ev) => {
       const p = row.dataset.path;
-      if (ev.target.closest('[data-pick]')) {        // чекбокс — выбрать
-        if (BR.app.sel.has(p)) BR.app.sel.delete(p); else BR.app.sel.add(p);
-        renderAppBrowse(); return;
-      }
-      if (row.dataset.dir === '1') openAppDir(BR.app.bundle, BR.app.name, p);  // папка — войти
-      else { if (BR.app.sel.has(p)) BR.app.sel.delete(p); else BR.app.sel.add(p); renderAppBrowse(); } // файл — выбрать
+      if (ev.target.closest('[data-pick]')) { appSelToggle(p); return; }   // чекбокс — выбрать
+      if (row.dataset.dir === '1') openAppDir(BR.app.bundle, BR.app.name, p); // папка — войти
+      else appSelToggle(p);                                                  // файл — выбрать
+    };
+    row.onclick = act;
+    row.onkeydown = (ev) => {
+      if (ev.key !== ' ' && ev.key !== 'Enter') return;
+      ev.preventDefault(); act(ev);
     };
   });
   $('#appExAll') && ($('#appExAll').onclick = () => appExtract([path]));
   $('#appExSel') && ($('#appExSel').onclick = () => { if (BR.app.sel.size) appExtract([...BR.app.sel]); });
   if (entries && entries.length) staggerIn();
+}
+
+// выбор файла/папки в контейнере без перерисовки (сохраняет фокус для клавиатуры)
+function appSelToggle(p) {
+  const s = BR.app.sel; const on = !s.has(p);
+  if (on) s.add(p); else s.delete(p);
+  const esc = window.CSS && CSS.escape ? CSS.escape(p) : p;
+  const row = $(`#brScroll .irow[data-path="${esc}"]`);
+  if (row) { row.classList.toggle('sel', on); _setChecked(row, on); }
+  appUpdateFoot();
+}
+function appUpdateFoot() {
+  const n = BR.app.sel.size; const btn = $('#appExSel');
+  if (btn) { btn.disabled = !n; btn.textContent = n ? t('app_extract_sel_n', { n }) : t('app_extract_sel0'); }
 }
 
 async function appExtract(paths) {

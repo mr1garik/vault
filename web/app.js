@@ -70,7 +70,7 @@ const I18N = {
     delete_confirm: 'Удалить копию от {date}? Это действие необратимо.',
     no_backups_t: 'Пока нет копий', no_backups_s: 'Создайте первую резервную копию кнопкой выше.',
     search_ph: 'Поиск в этой категории…', select_all: 'Выбрать все', nothing_sel: 'Ничего не выбрано',
-    extract_sel: 'Извлечь выбранное', back: 'Назад',
+    extract_sel: 'Извлечь выбранное', back: 'Назад', theme: 'Тема', lang_group: 'Язык',
     prog_copy: 'Копирование…', prog_restore: 'Восстановление…', prog_done: 'Готово', prog_failed: 'Не удалось', prog_cancelled: 'Отменено', speed: 'Скорость', last: 'последняя',
     left_label: 'Осталось', eta_calc: 'оцениваю время…', u_sec: 'с', u_min: 'мин', u_hr: 'ч',
     reconnect_lost: 'Связь потеряна — жду переподключения…', reconnect_go: 'Продолжаю с места обрыва…',
@@ -171,7 +171,7 @@ const I18N = {
     delete_confirm: 'Delete the backup from {date}? This cannot be undone.',
     no_backups_t: 'No backups yet', no_backups_s: 'Create your first backup with the button above.',
     search_ph: 'Search in this category…', select_all: 'Select all', nothing_sel: 'Nothing selected',
-    extract_sel: 'Extract selected', back: 'Back',
+    extract_sel: 'Extract selected', back: 'Back', theme: 'Theme', lang_group: 'Language',
     prog_copy: 'Copying…', prog_restore: 'Restoring…', prog_done: 'Done', prog_failed: 'Failed', prog_cancelled: 'Cancelled', speed: 'Speed', last: 'latest',
     left_label: 'Remaining', eta_calc: 'estimating…', u_sec: 's', u_min: 'min', u_hr: 'h',
     reconnect_lost: 'Connection lost — waiting for device…', reconnect_go: 'Resuming where it stopped…',
@@ -272,7 +272,7 @@ const I18N = {
     delete_confirm: 'Видалити копію від {date}? Цю дію не можна скасувати.',
     no_backups_t: 'Поки немає копій', no_backups_s: 'Створіть першу резервну копію кнопкою вище.',
     search_ph: 'Пошук у цій категорії…', select_all: 'Вибрати всі', nothing_sel: 'Нічого не вибрано',
-    extract_sel: 'Видобути вибране', back: 'Назад',
+    extract_sel: 'Видобути вибране', back: 'Назад', theme: 'Тема', lang_group: 'Мова',
     prog_copy: 'Копіювання…', prog_restore: 'Відновлення…', prog_done: 'Готово', prog_failed: 'Не вдалося', prog_cancelled: 'Скасовано', speed: 'Швидкість', last: 'остання',
     left_label: 'Залишилось', eta_calc: 'оцінюю час…', u_sec: 'с', u_min: 'хв', u_hr: 'год',
     reconnect_lost: 'Зв’язок втрачено — чекаю на пристрій…', reconnect_go: 'Продовжую з місця обриву…',
@@ -386,7 +386,9 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n-al]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAl)); });
   // переключатель языка
   document.querySelectorAll('#langSw [data-lang]').forEach((b) => {
-    b.classList.toggle('on', b.dataset.lang === LANG);
+    const active = b.dataset.lang === LANG;
+    b.classList.toggle('on', active);
+    b.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
   // статус подключения
   const chip = $('#statusChip');
@@ -443,6 +445,7 @@ function currentTheme() {
 function applyTheme(th) {
   const dark = th === 'dark';
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const tb = $('#themeBtn'); if (tb) tb.setAttribute('aria-pressed', dark ? 'true' : 'false');
   const m = $('#iconMoon'), s = $('#iconSun');
   if (m) m.classList.toggle('hide', dark);
   if (s) s.classList.toggle('hide', !dark);
@@ -1153,8 +1156,8 @@ function renderPasswords() {
     const shown = BR.pw.shown.has(i);
     const pw = r.readable
       ? `<span class="pw-dot${shown ? ' show' : ''}" data-pw="${i}">${shown ? esc(r.password) : '••••••••'}</span>
-         <button class="pw-eye" data-eye="${i}" title="${t('pw_show')}">${shown ? ICON_EYE_OFF : ICON_EYE}</button>
-         <button class="pw-copy" data-copy="${esc(r.password)}" title="${t('pw_copy')}">${ICON_COPY}</button>`
+         <button class="pw-eye" data-eye="${i}" aria-label="${shown ? t('pw_hide') : t('pw_show')}" title="${shown ? t('pw_hide') : t('pw_show')}">${shown ? ICON_EYE_OFF : ICON_EYE}</button>
+         <button class="pw-copy" data-copy="${esc(r.password)}" aria-label="${t('pw_copy')}" title="${t('pw_copy')}">${ICON_COPY}</button>`
       : `<span class="pw-dot muted">${t('pw_binary')}</span>`;
     return `<div class="pw-row">
       <div class="pw-ic">${icon}</div>

@@ -422,8 +422,8 @@
           <div class="sub" id="brCatSub">—</div>
         </div>
         <div class="sp"></div>
-        <label class="selall" id="brAll">
-          <span class="ck" id="brAllCk"></span> <span data-i18n="select_all">Выбрать все</span>
+        <label class="selall" id="brAll" role="checkbox" tabindex="0" aria-checked="false">
+          <span class="ck" id="brAllCk" aria-hidden="true"></span> <span data-i18n="select_all">Выбрать все</span>
         </label>
       </div>
       <div class="filterbar hide" id="brFilter"></div>
@@ -432,7 +432,7 @@
   </div>
 
   <div class="bbar">
-    <div class="info" id="brInfo" data-i18n="nothing_sel">Ничего не выбрано</div>
+    <div class="info" id="brInfo" data-i18n="nothing_sel" role="status" aria-live="polite" aria-atomic="true">Ничего не выбрано</div>
     <div class="sp"></div>
     <span class="fmt" id="brFmt"></span>
     <button class="btn sm" id="brExtract" data-i18n="extract_sel" disabled>Извлечь выбранное</button>

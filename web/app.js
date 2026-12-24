@@ -70,7 +70,7 @@ const I18N = {
     delete_confirm: 'Удалить копию от {date}? Это действие необратимо.',
     no_backups_t: 'Пока нет копий', no_backups_s: 'Создайте первую резервную копию кнопкой выше.',
     search_ph: 'Поиск в этой категории…', select_all: 'Выбрать все', nothing_sel: 'Ничего не выбрано',
-    extract_sel: 'Извлечь выбранное', back: 'Назад', theme: 'Тема', lang_group: 'Язык', prog_label: 'Прогресс копирования', browse_nav: 'Категории',
+    extract_sel: 'Извлечь выбранное', back: 'Назад', theme: 'Тема', lang_group: 'Язык', prog_label: 'Прогресс копирования', browse_nav: 'Категории', select_item: 'Выбрать', open_item: 'Открыть', a_photo: 'Фото', a_video: 'Видео',
     prog_copy: 'Копирование…', prog_restore: 'Восстановление…', prog_done: 'Готово', prog_failed: 'Не удалось', prog_cancelled: 'Отменено', speed: 'Скорость', last: 'последняя',
     left_label: 'Осталось', eta_calc: 'оцениваю время…', u_sec: 'с', u_min: 'мин', u_hr: 'ч',
     reconnect_lost: 'Связь потеряна — жду переподключения…', reconnect_go: 'Продолжаю с места обрыва…',
@@ -171,7 +171,7 @@ const I18N = {
     delete_confirm: 'Delete the backup from {date}? This cannot be undone.',
     no_backups_t: 'No backups yet', no_backups_s: 'Create your first backup with the button above.',
     search_ph: 'Search in this category…', select_all: 'Select all', nothing_sel: 'Nothing selected',
-    extract_sel: 'Extract selected', back: 'Back', theme: 'Theme', lang_group: 'Language', prog_label: 'Backup progress', browse_nav: 'Categories',
+    extract_sel: 'Extract selected', back: 'Back', theme: 'Theme', lang_group: 'Language', prog_label: 'Backup progress', browse_nav: 'Categories', select_item: 'Select', open_item: 'Open', a_photo: 'Photo', a_video: 'Video',
     prog_copy: 'Copying…', prog_restore: 'Restoring…', prog_done: 'Done', prog_failed: 'Failed', prog_cancelled: 'Cancelled', speed: 'Speed', last: 'latest',
     left_label: 'Remaining', eta_calc: 'estimating…', u_sec: 's', u_min: 'min', u_hr: 'h',
     reconnect_lost: 'Connection lost — waiting for device…', reconnect_go: 'Resuming where it stopped…',
@@ -272,7 +272,7 @@ const I18N = {
     delete_confirm: 'Видалити копію від {date}? Цю дію не можна скасувати.',
     no_backups_t: 'Поки немає копій', no_backups_s: 'Створіть першу резервну копію кнопкою вище.',
     search_ph: 'Пошук у цій категорії…', select_all: 'Вибрати всі', nothing_sel: 'Нічого не вибрано',
-    extract_sel: 'Видобути вибране', back: 'Назад', theme: 'Тема', lang_group: 'Мова', prog_label: 'Прогрес копіювання', browse_nav: 'Категорії',
+    extract_sel: 'Видобути вибране', back: 'Назад', theme: 'Тема', lang_group: 'Мова', prog_label: 'Прогрес копіювання', browse_nav: 'Категорії', select_item: 'Вибрати', open_item: 'Відкрити', a_photo: 'Фото', a_video: 'Відео',
     prog_copy: 'Копіювання…', prog_restore: 'Відновлення…', prog_done: 'Готово', prog_failed: 'Не вдалося', prog_cancelled: 'Скасовано', speed: 'Швидкість', last: 'остання',
     left_label: 'Залишилось', eta_calc: 'оцінюю час…', u_sec: 'с', u_min: 'хв', u_hr: 'год',
     reconnect_lost: 'Зв’язок втрачено — чекаю на пристрій…', reconnect_go: 'Продовжую з місця обриву…',
@@ -778,7 +778,7 @@ function railCats() {
 
 function renderRail() {
   $('#brRail').innerHTML = railCats().map((c) => `
-    <button class="catbtn ${c.key === BR.cat ? 'on' : ''}" data-cat="${c.key}">
+    <button class="catbtn ${c.key === BR.cat ? 'on' : ''}" data-cat="${c.key}" ${c.key === BR.cat ? 'aria-current="page"' : ''}>
       <div class="ic ${c.cls}">${ICON[c.icon]}</div>
       <div class="cn"><b>${catTitle(c.key)}</b><span>${BR.counts[c.key] != null ? nObjects(BR.counts[c.key]) : '—'}</span></div>
     </button>`).join('');
@@ -821,7 +821,7 @@ function renderFilterBar() {
   const f = BR.filter;
   const uniq = (a) => [...new Set(a)];
   const chip = (label, attrs, on, back) =>
-    `<button class="fchip ${on ? 'on' : ''} ${back ? 'back' : ''}" ${attrs}>${label}</button>`;
+    `<button class="fchip ${on ? 'on' : ''} ${back ? 'back' : ''}" ${attrs} aria-pressed="${on ? 'true' : 'false'}">${label}</button>`;
   let chips = '';
   if (!f.year) {
     const years = uniq(items.map((x) => x.year)).filter(Boolean).sort((a, b) => b - a);
@@ -848,8 +848,8 @@ function renderFilterBar() {
     place = `<div class="placewrap">
       <button class="placepill ${f.place ? 'on' : ''}" id="brPlacePill">${PIN}${f.place || t('place')}</button>
       <div class="placemenu hide" id="brPlaceMenu">
-        <button data-place="" class="${!f.place ? 'on' : ''}"><span class="pdot"></span>${t('all_places')}</button>
-        ${places.map((p) => `<button data-place="${p}" class="${f.place === p ? 'on' : ''}"><span class="pdot"></span>${p}</button>`).join('')}
+        <button data-place="" class="${!f.place ? 'on' : ''}" aria-pressed="${!f.place ? 'true' : 'false'}"><span class="pdot" aria-hidden="true"></span>${t('all_places')}</button>
+        ${places.map((p) => `<button data-place="${p}" class="${f.place === p ? 'on' : ''}" aria-pressed="${f.place === p ? 'true' : 'false'}"><span class="pdot" aria-hidden="true"></span>${p}</button>`).join('')}
       </div></div>`;
   }
 
@@ -920,11 +920,20 @@ function staggerIn() {
   });
 }
 
+// a11y: атрибуты чекбокса выбора у строки списка (сам чекбокс — .ck)
+function _ckA(name, selected) {
+  return `role="checkbox" tabindex="0" aria-checked="${selected ? 'true' : 'false'}" aria-label="${_aesc(t('select_item') + (name ? ': ' + name : ''))}"`;
+}
+// a11y: выбираемый элемент целиком (плитка фото / событие) = чекбокс с полной подписью
+function _selA(label, selected) {
+  return `role="checkbox" tabindex="0" aria-checked="${selected ? 'true' : 'false'}" aria-label="${_aesc(label)}"`;
+}
+
 function renderMessages(items) {
   const sel = BR.sel.messages;
   $('#brScroll').innerHTML = '<div class="ilist">' + items.map((m) => `
     <div class="irow ${sel.has(m.id) ? 'sel' : ''}" data-id="${m.id}">
-      <span class="ck" data-pick></span>
+      <span class="ck" data-pick ${_ckA(m.name, sel.has(m.id))}></span>
       <div class="avatar" style="background:${avColor(m.name)}">${initials(m.name)}</div>
       <div class="main"><b>${m.name}</b><span>${m.snippet}</span></div>
       <span class="when">${m.count} · ${itemDate(m)}</span>
@@ -936,7 +945,7 @@ function renderVoiceMemos(items) {
   const sel = BR.sel.voicememos;
   $('#brScroll').innerHTML = '<div class="ilist">' + items.map((v) => `
     <div class="irow ${sel.has(v.id) ? 'sel' : ''}" data-id="${v.id}">
-      <span class="ck" data-pick></span>
+      <span class="ck" data-pick ${_ckA(v.name, sel.has(v.id))}></span>
       <div class="ntag" style="background:rgba(124,92,255,.12);color:#7c5cff">${ICON.mic}</div>
       <div class="main"><b>${v.name}</b><span>${v.dur ? v.dur + ' · ' : ''}${mbLabel(v.size)}</span></div>
       <span class="when">${itemDate(v)}</span>
@@ -956,7 +965,7 @@ function renderFiles(items) {
     <div class="grp-h">${g.app} <span style="color:var(--faint);font-weight:600">· ${kindLabel(g.kind)}</span></div>
     <div class="ilist">${g.files.map((f) => `
       <div class="irow ${sel.has(f.id) ? 'sel' : ''}" data-id="${f.id}">
-        <span class="ck" data-pick></span>
+        <span class="ck" data-pick ${_ckA(f.name, sel.has(f.id))}></span>
         <div class="ntag" style="background:rgba(10,132,255,.09);color:var(--accent)">${ICON.doc}</div>
         <div class="main"><b>${f.name}</b><span>${f.path}</span></div>
         <span class="when">${mbLabel(f.size)}</span>
@@ -969,10 +978,11 @@ function renderPhotos(items) {
   items.forEach((it) => {
     const g = it.month ? monthYear(it.year, it.month) : t('no_date');
     if (g !== cur) { cur = g; html += `<div class="grp-h">${cur}</div>`; }
-    html += `<div class="tile ${sel.has(it.id) ? 'sel' : ''}" data-id="${it.id}">
-      <div class="scene ${it.scene}"></div>
-      <div class="pick">${CHECK}</div>
-      <button class="zoom" data-zoom="${it.id}" aria-label="Открыть">
+    const lbl = (it.video ? t('a_video') : t('a_photo')) + ', ' + g + (it.video && it.dur ? ', ' + it.dur : '');
+    html += `<div class="tile ${sel.has(it.id) ? 'sel' : ''}" data-id="${it.id}" ${_selA(lbl, sel.has(it.id))}>
+      <div class="scene ${it.scene}" aria-hidden="true"></div>
+      <div class="pick" aria-hidden="true">${CHECK}</div>
+      <button class="zoom" data-zoom="${it.id}" aria-label="${_aesc(t('open_item'))}">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M9 4H5a1 1 0 0 0-1 1v4m11-5h4a1 1 0 0 1 1 1v4M9 20H5a1 1 0 0 1-1-1v-4m11 5h4a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
       ${it.video ? `<div class="vid">▶ ${it.dur}</div>` : ''}
@@ -991,7 +1001,7 @@ function renderContacts(items) {
   const sel = BR.sel.contacts;
   $('#brScroll').innerHTML = '<div class="ilist">' + items.map((c) => `
     <div class="irow ${sel.has(c.id) ? 'sel' : ''}" data-id="${c.id}">
-      <span class="ck" data-pick></span>
+      <span class="ck" data-pick ${_ckA(c.name, sel.has(c.id))}></span>
       <div class="avatar" style="background:${avColor(c.name)}">${initials(c.name)}</div>
       <div class="main"><b>${c.name}</b><span>${c.phone || c.email || '—'}</span></div>
       ${CHEV}
@@ -1003,7 +1013,7 @@ function renderNotes(items) {
   const sel = BR.sel.notes;
   $('#brScroll').innerHTML = '<div class="ilist">' + items.map((n) => `
     <div class="irow ${sel.has(n.id) ? 'sel' : ''}" data-id="${n.id}">
-      <span class="ck" data-pick></span>
+      <span class="ck" data-pick ${_ckA(n.title, sel.has(n.id))}></span>
       <div class="ntag">${ICON.notes}</div>
       <div class="main"><b>${n.title}</b><span>${n.snippet}</span></div>
       <span class="when">${itemDate(n)}</span>
@@ -1022,7 +1032,7 @@ function renderCalendar(items) {
         <div class="ev ${sel.has(e.id) ? 'sel' : ''}" data-id="${e.id}">
           <div class="cbar" style="background:${e.color}"></div>
           <div class="main"><b>${e.title}</b><span>${e.allday ? t('all_day') : e.time}${e.loc ? ' · ' + e.loc : ''}</span></div>
-          <span class="ck" data-pick></span>
+          <span class="ck" data-pick ${_ckA(e.title, sel.has(e.id))}></span>
         </div>`).join('')}</div>
     </div>`).join('');
   $('#brScroll').querySelectorAll('.ev').forEach((row) => {
@@ -1049,8 +1059,13 @@ function toggleSel(cat, id) {
   const add = !s.has(id);
   if (add) s.add(id); else s.delete(id);
   const el = _node(id);
-  if (el) el.classList.toggle('sel', add);  // без перерисовки — анимация не мигает
+  if (el) { el.classList.toggle('sel', add); _setChecked(el, add); }  // без перерисовки — анимация не мигает
   updateBar();
+}
+// a11y: держим aria-checked в синхроне с выбором (элемент-чекбокс или его .ck внутри)
+function _setChecked(el, on) {
+  const ck = el.matches('[role="checkbox"]') ? el : el.querySelector('[role="checkbox"]');
+  if (ck) ck.setAttribute('aria-checked', on ? 'true' : 'false');
 }
 
 function updateBar() {
@@ -1066,14 +1081,16 @@ function updateBar() {
   const items = filtered();
   const all = items.length && items.every((it) => s.has(it.id));
   $('#brAllCk').classList.toggle('on', !!all);
+  $('#brAll') && $('#brAll').setAttribute('aria-checked', all ? 'true' : 'false');
 }
 
 function toggleAll() {
   const s = BR.sel[BR.cat]; const items = filtered();
   const all = items.length && items.every((it) => s.has(it.id));
   items.forEach((it) => { if (all) s.delete(it.id); else s.add(it.id); });
-  $('#brScroll').querySelectorAll('[data-id]').forEach((el) =>
-    el.classList.toggle('sel', s.has(el.dataset.id)));
+  $('#brScroll').querySelectorAll('[data-id]').forEach((el) => {
+    const on = s.has(el.dataset.id); el.classList.toggle('sel', on); _setChecked(el, on);
+  });
   updateBar();
 }
 
@@ -2147,6 +2164,18 @@ function wire() {
   // browser controls
   $('#brBack') && ($('#brBack').onclick = closeBrowse);
   $('#brAll') && ($('#brAll').onclick = toggleAll);
+  // клавиатура: Space/Enter по чекбоксу выбирает элемент копии
+  $('#brScroll') && $('#brScroll').addEventListener('keydown', (e) => {
+    if (e.key !== ' ' && e.key !== 'Enter') return;
+    const ck = e.target.closest('[role="checkbox"]');
+    if (!ck) return;
+    e.preventDefault();
+    const row = ck.closest('[data-id]') || ck;
+    if (row.dataset && row.dataset.id) toggleSel(BR.cat, row.dataset.id);
+  });
+  $('#brAll') && $('#brAll').addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleAll(); }
+  });
   $('#brExtract') && ($('#brExtract').onclick = extractSelected);
   $('#brSearch') && ($('#brSearch').oninput = (e) => { BR.q = e.target.value; renderMain(); updateBar(); });
   $('#preview').addEventListener('click', (e) => { if (e.target.id === 'preview') pvClose(); });

@@ -4,6 +4,23 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 проект придерживается [семантического версионирования](https://semver.org/lang/ru/).
 
+## [1.2.0] — 2026-12-24
+
+Linux-сборка и публичные раннеры.
+
+### Добавлено
+- **Сборка под Linux** (`Vault-Linux.zip`, PyInstaller): `libimobiledevice` на
+  Linux нативен, так что бэкап/восстановление работает. Интерфейс рендерится
+  через WebKitGTK — на машине нужны системные GTK/WebKit2 и запущенный
+  `usbmuxd`. ⚠️ Сборка требует проверки на реальном Linux.
+
+### Изменено
+- Сборки macOS, Windows и Linux идут на публичных GitHub-раннерах — быстро и
+  без очередей (приватные macOS-раннеры хронически были недоступны).
+- Восстановлена публикация релиза при недоступности одного из раннеров
+  (`always()` у job публикации): выкладывается то, что успело собраться.
+- У джобов сборки появился лимит `timeout-minutes: 30`.
+
 ## [1.1.1] — 2026-12-24
 
 Исправление сборки.
@@ -75,6 +92,7 @@
 - Для работы нужны утилиты libimobiledevice (idevicebackup2 и др.); мост
   Android требует ADB и включённой «Отладки по USB».
 
+[1.2.0]: https://github.com/mr1garik/vault/releases/tag/v1.2.0
 [1.1.1]: https://github.com/mr1garik/vault/releases/tag/v1.1.1
 [1.1.0]: https://github.com/mr1garik/vault/releases/tag/v1.1.0
 [1.0.0]: https://github.com/mr1garik/vault/releases/tag/v1.0.0

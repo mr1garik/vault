@@ -1,6 +1,6 @@
 name: Build & Release
 
-# Сборка Vault на реальных macOS и Windows и публикация в GitHub Release.
+# Сборка Vault на реальных macOS, Windows и Linux и публикация в GitHub Release.
 # Триггер: пуш тега вида v1.0.0  (или запуск вручную для проверки сборки).
 on:
   push:
@@ -14,6 +14,7 @@ jobs:
   build:
     name: Build (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -25,6 +26,8 @@ jobs:
             name: macOS
           - os: windows-latest
             name: Windows
+          - os: ubuntu-latest
+            name: Linux
     steps:
       - uses: actions/checkout@v4
 
@@ -32,10 +35,25 @@ jobs:
         with:
           python-version: '3.12'
 
+      # Linux: pywebview рендерит через WebKitGTK — нужны системные GTK/WebKit2
+      # и инструменты сборки PyGObject (из PyPI он не ставится без этих библиотек).
+      - name: System deps (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgirepository1.0-dev gcc pkg-config python3-dev \
+            gir1.2-gtk-3.0 gir1.2-webkit2-4.1 \
+            libcairo2-dev zip
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install pyinstaller pywebview pystray pillow pymobiledevice3 iOSbackup
+
+      - name: Extra deps (Linux)
+        if: runner.os == 'Linux'
+        run: pip install PyGObject pycairo
 
       - name: Build app (macOS)
         if: runner.os == 'macOS'
@@ -59,6 +77,18 @@ jobs:
             app.py
           Compress-Archive -Path dist/Vault/* -DestinationPath dist/Vault-Windows.zip
 
+      # --windowed на Linux игнорируется (нет .app-бандла) — собираем onedir и жмём в zip.
+      - name: Build app (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          pyinstaller --noconfirm --clean --name Vault \
+            --add-data "web:web" \
+            --collect-all webview \
+            --collect-all pymobiledevice3 \
+            --collect-all iOSbackup \
+            app.py
+          cd dist && zip -r Vault-Linux.zip Vault
+
       - uses: actions/upload-artifact@v4
         with:
           name: Vault-${{ matrix.name }}
@@ -68,7 +98,9 @@ jobs:
   release:
     name: Publish Release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/')
+    # always(): публикуем даже если раннер одной из платформ оказался недоступен —
+    # выложим то, что собралось.
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -80,5 +112,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: artifacts/**/*.zip
+          fail_on_unmatched_files: false
           generate_release_notes: true
           draft: false

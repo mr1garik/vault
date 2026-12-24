@@ -5,7 +5,7 @@
 
 ## Что это
 
-**Vault** — кросс-платформенное (macOS + Windows) десктоп-приложение с графическим
+**Vault** — кросс-платформенное (macOS + Windows + Linux) десктоп-приложение с графическим
 интерфейсом для полного резервного копирования и восстановления iPhone по USB
 (без джейлбрейка), выборочного извлечения данных из копии, доступа к паролям и
 данным приложений, а также моста Android → iPhone.
@@ -87,5 +87,8 @@ python3 -m unittest discover -s tests
 ## Релиз
 
 Пуш тега `vX.Y.Z` запускает GitHub Actions (`.github/workflows/release.yml`): сборка под
-macOS и Windows через **PyInstaller** и публикация релиза с файлами. Не забудь обновить
-`__version__` в `app.py` и `CHANGELOG.md`.
+macOS, Windows и Linux через **PyInstaller** и публикация релиза с файлами. Не забудь
+обновить `__version__` в `app.py` и `CHANGELOG.md`. Сборки идут на публичных
+GitHub-раннерах (репозиторий публичный); macOS — на Intel-раннере `macos-13` (работает и
+на Apple Silicon через Rosetta). Linux-сборку нужно проверять на реальном Linux
+(WebKitGTK + PyInstaller).

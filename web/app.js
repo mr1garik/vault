@@ -735,7 +735,12 @@ async function openBrowse(b) {
       if (r && r.cats) r.cats.forEach((c) => { BR.counts[c.key] = c.count; });
       else if (r && r.error) { renderRail(); $('#brScroll').innerHTML = emptyState(r.error); }
     } catch (e) { /* ignore */ }
-  } else { CATS.forEach((c) => { BR.counts[c.key] = demoItems(c.key).length; }); }
+  } else {
+    CATS.forEach((c) => { BR.counts[c.key] = demoItems(c.key).length; });
+    // у паролей и данных приложений своё демо-наполнение — считаем их отдельно
+    const dp = demoPasswords(); BR.counts.passwords = dp.items.length + dp.wifi.length;
+    BR.counts.appdata = demoApps().length;
+  }
   renderRail();
   await selectCat('photos');
   $('#browse').classList.remove('hide', 'closing');

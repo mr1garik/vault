@@ -342,6 +342,8 @@ body{
   62%{transform:translate(-50%,0) rotate(5deg)}
   78%{transform:translate(-50%,1px) rotate(-2deg)}
   100%{transform:translate(-50%,3px) rotate(0);opacity:.5}}
+/* в концовках отменять уже нечего — прячем кнопку «Отменить» вместе с её рядом */
+#progBox.done .actions-row,#progBox.failed .actions-row,#progBox.cancelled .actions-row{display:none}
 #progBox.cancelled .turtle{animation:trTuck 1s ease-in-out 1 both}
 @keyframes trTuck{
   0%{transform:translate(-50%,0) scale(1,1)}

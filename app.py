@@ -32,7 +32,7 @@ import tempfile
 import shutil
 import webbrowser
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 # В собранном приложении (PyInstaller) ресурсы лежат рядом с исполняемым
 # файлом в sys._MEIPASS; в обычном запуске — рядом с app.py.

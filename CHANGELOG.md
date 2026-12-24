@@ -4,6 +4,16 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 проект придерживается [семантического версионирования](https://semver.org/lang/ru/).
 
+## [1.1.1] — 2026-12-24
+
+Исправление сборки.
+
+### Исправлено
+- Сборка **macOS** переведена на Intel-раннер GitHub (`macos-13`): arm64-раннеры
+  (`macos-latest`) хронически недоступны из-за нехватки ёмкости, из-за чего
+  macOS-архив не собирался. Сборка под x86_64 запускается на всех Маках, включая
+  Apple Silicon, через Rosetta 2.
+
 ## [1.1.0] — 2026-12-24
 
 Полировка, безопасность и доступность.
@@ -65,5 +75,6 @@
 - Для работы нужны утилиты libimobiledevice (idevicebackup2 и др.); мост
   Android требует ADB и включённой «Отладки по USB».
 
+[1.1.1]: https://github.com/mr1garik/vault/releases/tag/v1.1.1
 [1.1.0]: https://github.com/mr1garik/vault/releases/tag/v1.1.0
 [1.0.0]: https://github.com/mr1garik/vault/releases/tag/v1.0.0

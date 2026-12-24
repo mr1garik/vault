@@ -54,7 +54,7 @@
 <div class="wrap">
 
   <!-- Header -->
-  <div class="topbar">
+  <div class="topbar" role="banner">
     <div class="brand">
       <div class="mark">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
@@ -95,11 +95,13 @@
         <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
         <svg id="iconSun" class="hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
       </button>
-      <div class="chip" id="statusChip">
+      <div class="chip" id="statusChip" role="status" aria-live="polite" aria-atomic="true">
         <span class="dot"></span><span id="statusText">Подключено</span>
       </div>
     </div>
   </div>
+
+  <main id="appMain">
 
   <!-- Баннер обновления -->
   <div id="updateBar" class="updatebar hide">
@@ -261,6 +263,7 @@
     </div>
 
     <div id="progBox" class="progwrap hide">
+      <span id="progLive" class="sr-only" aria-live="polite" aria-atomic="true"></span>
       <div class="progmeta">
         <span id="progTitle">Копирование…</span>
         <b id="progPct">0%</b>
@@ -275,7 +278,7 @@
           </svg>
         </div>
       </div>
-      <div class="progline"><i id="progBar"></i></div>
+      <div class="progline"><i id="progBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-al="prog_label" aria-label="Прогресс"></i></div>
       <div class="progmeta">
         <span id="progSpeed">Скорость: 12.6 МБ/с</span>
         <span id="progSize">4.5 ГБ из ~9.7 ГБ</span>
@@ -386,6 +389,8 @@
   <!-- Log -->
   <div class="card log" id="logEl"></div>
 
+  </main>
+
 </div>
 
 <!-- Backup browser (извлечение файлов) -->
@@ -409,7 +414,7 @@
   </div>
 
   <div class="bwrap">
-    <div class="brail" id="brRail"></div>
+    <div class="brail" id="brRail" role="navigation" data-i18n-al="browse_nav" aria-label="Категории"></div>
     <div class="bmain">
       <div class="bmain-h">
         <div>
@@ -461,7 +466,7 @@
 <div class="overlay hide" id="preview"><div class="pv" id="pvBox"></div></div>
 
 <!-- Toast -->
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script src="app.js"></script>
 </body>

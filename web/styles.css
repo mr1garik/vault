@@ -582,13 +582,13 @@ body{
 .tile.sel .pick,.irow.sel .ck,.ev.sel .ck{animation:checkPop .26s ease}
 .fscroll .fchip{animation:itemIn .22s both}
 .placemenu:not(.hide){transform-origin:top right;animation:pop .18s ease}
-.wrap>*{animation:slideUp .5s both cubic-bezier(.2,.8,.2,1)}
-.wrap>*:nth-child(1){animation-delay:.02s}
-.wrap>*:nth-child(2){animation-delay:.06s}
-.wrap>*:nth-child(3){animation-delay:.10s}
-.wrap>*:nth-child(4){animation-delay:.14s}
-.wrap>*:nth-child(5){animation-delay:.18s}
-.wrap>*:nth-child(n+6){animation-delay:.22s}
+.topbar,#appMain>*{animation:slideUp .5s both cubic-bezier(.2,.8,.2,1)}
+#appMain>*:nth-child(1){animation-delay:.02s}
+#appMain>*:nth-child(2){animation-delay:.06s}
+#appMain>*:nth-child(3){animation-delay:.10s}
+#appMain>*:nth-child(4){animation-delay:.14s}
+#appMain>*:nth-child(5){animation-delay:.18s}
+#appMain>*:nth-child(n+6){animation-delay:.22s}
 
 /* скелетоны */
 .skel{background:linear-gradient(100deg,var(--skel-a) 28%,var(--skel-b) 48%,var(--skel-a) 68%);
@@ -649,7 +649,7 @@ body{
 @keyframes spDot{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
 
 @media (prefers-reduced-motion:reduce){
-  *,.browse:not(.hide),.overlay:not(.hide),.wrap>*{animation:none!important}
+  *,.browse:not(.hide),.overlay:not(.hide),#appMain>*{animation:none!important}
   .brand:hover .mark svg .vspokes,.brand:hover .mark svg .varrows{transform:none}
   .turtle{transition:none}
 }
@@ -894,8 +894,8 @@ body{
 .when,.cal-date .d{font-variant-numeric:tabular-nums}
 
 /* ===== Экран «не установлены утилиты libimobiledevice» ===== */
-body.no-tools .wrap > .card:not(#noTools),
-body.no-tools .wrap > .sec-h{display:none}
+body.no-tools #appMain > .card:not(#noTools),
+body.no-tools #appMain > .sec-h{display:none}
 .notools{display:flex;flex-direction:column;align-items:center;text-align:center;
   gap:10px;padding:40px 32px}
 .notools .nt-ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;
@@ -928,3 +928,6 @@ input,textarea{caret-color:var(--brand)}
 ::-webkit-scrollbar-thumb:hover{background:var(--faint);background-clip:padding-box}
 
 .hide{display:none!important}
+/* визуально скрыто, но доступно экранной читалке (live-регионы, подписи) */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

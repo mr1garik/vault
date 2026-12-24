@@ -70,7 +70,7 @@ const I18N = {
     delete_confirm: 'Удалить копию от {date}? Это действие необратимо.',
     no_backups_t: 'Пока нет копий', no_backups_s: 'Создайте первую резервную копию кнопкой выше.',
     search_ph: 'Поиск в этой категории…', select_all: 'Выбрать все', nothing_sel: 'Ничего не выбрано',
-    extract_sel: 'Извлечь выбранное', back: 'Назад', theme: 'Тема', lang_group: 'Язык',
+    extract_sel: 'Извлечь выбранное', back: 'Назад', theme: 'Тема', lang_group: 'Язык', prog_label: 'Прогресс копирования', browse_nav: 'Категории',
     prog_copy: 'Копирование…', prog_restore: 'Восстановление…', prog_done: 'Готово', prog_failed: 'Не удалось', prog_cancelled: 'Отменено', speed: 'Скорость', last: 'последняя',
     left_label: 'Осталось', eta_calc: 'оцениваю время…', u_sec: 'с', u_min: 'мин', u_hr: 'ч',
     reconnect_lost: 'Связь потеряна — жду переподключения…', reconnect_go: 'Продолжаю с места обрыва…',
@@ -171,7 +171,7 @@ const I18N = {
     delete_confirm: 'Delete the backup from {date}? This cannot be undone.',
     no_backups_t: 'No backups yet', no_backups_s: 'Create your first backup with the button above.',
     search_ph: 'Search in this category…', select_all: 'Select all', nothing_sel: 'Nothing selected',
-    extract_sel: 'Extract selected', back: 'Back', theme: 'Theme', lang_group: 'Language',
+    extract_sel: 'Extract selected', back: 'Back', theme: 'Theme', lang_group: 'Language', prog_label: 'Backup progress', browse_nav: 'Categories',
     prog_copy: 'Copying…', prog_restore: 'Restoring…', prog_done: 'Done', prog_failed: 'Failed', prog_cancelled: 'Cancelled', speed: 'Speed', last: 'latest',
     left_label: 'Remaining', eta_calc: 'estimating…', u_sec: 's', u_min: 'min', u_hr: 'h',
     reconnect_lost: 'Connection lost — waiting for device…', reconnect_go: 'Resuming where it stopped…',
@@ -272,7 +272,7 @@ const I18N = {
     delete_confirm: 'Видалити копію від {date}? Цю дію не можна скасувати.',
     no_backups_t: 'Поки немає копій', no_backups_s: 'Створіть першу резервну копію кнопкою вище.',
     search_ph: 'Пошук у цій категорії…', select_all: 'Вибрати всі', nothing_sel: 'Нічого не вибрано',
-    extract_sel: 'Видобути вибране', back: 'Назад', theme: 'Тема', lang_group: 'Мова',
+    extract_sel: 'Видобути вибране', back: 'Назад', theme: 'Тема', lang_group: 'Мова', prog_label: 'Прогрес копіювання', browse_nav: 'Категорії',
     prog_copy: 'Копіювання…', prog_restore: 'Відновлення…', prog_done: 'Готово', prog_failed: 'Не вдалося', prog_cancelled: 'Скасовано', speed: 'Швидкість', last: 'остання',
     left_label: 'Залишилось', eta_calc: 'оцінюю час…', u_sec: 'с', u_min: 'хв', u_hr: 'год',
     reconnect_lost: 'Зв’язок втрачено — чекаю на пристрій…', reconnect_go: 'Продовжую з місця обриву…',
@@ -569,12 +569,22 @@ function showProgress(on) {
   const cd = $('#btnChooseDir'); if (cd) cd.disabled = on;
   const et = $('#encToggle'); if (et) et.disabled = on;
 }
+let _annBucket = -1;  // последняя озвученная веха прогресса (шаг 20%)
 function setProgress(pct, speed, done, total) {
-  $('#progBar').style.width = pct + '%';
+  const bar = $('#progBar');
+  bar.style.width = pct + '%';
+  bar.setAttribute('aria-valuenow', Math.round(pct));
   $('#progPct').textContent = pct + '%';
   const trt = $('#turtle'); if (trt) trt.style.left = Math.max(0, Math.min(100, pct)) + '%';
   if (speed != null) $('#progSpeed').textContent = t('speed') + ': ' + fmtSize(speed) + '/s';
   if (total) $('#progSize').textContent = fmtSize(done) + ' ' + t('of') + ' ~' + fmtSize(total);
+  // озвучка вехами по 20%, чтобы экранная читалка не тараторила на каждый процент
+  const bucket = Math.floor(pct / 20);
+  if (bucket !== _annBucket && pct < 100) {
+    _annBucket = bucket;
+    const live = $('#progLive');
+    if (live) live.textContent = ($('#progTitle').textContent || '') + ' ' + Math.round(pct) + '%';
+  }
 }
 
 /* ===== Браузер копии (извлечение файлов) ===== */
@@ -2282,6 +2292,8 @@ function endProgress(kind, after) {
   if (kind === 'done') { setProgress(100); $('#progTitle').textContent = t('prog_done'); box.classList.add('done'); }
   else if (kind === 'cancel') { $('#progTitle').textContent = t('prog_cancelled'); box.classList.add('cancelled'); }
   else { $('#progTitle').textContent = t('prog_failed'); box.classList.add('failed'); }
+  const live = $('#progLive'); if (live) live.textContent = $('#progTitle').textContent;  // озвучить итог
+  _annBucket = -1;
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
   const dur = kind === 'done' ? 1350 : (kind === 'cancel' ? 1050 : 1200);
   setTimeout(() => { box.classList.remove('done', 'failed', 'cancelled'); showProgress(false); finish(); }, reduce ? 150 : dur);

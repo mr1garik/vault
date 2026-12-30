@@ -4,6 +4,18 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 проект придерживается [семантического версионирования](https://semver.org/lang/ru/).
 
+## [1.2.1] — 2026-12-30
+
+Надёжность релизной сборки.
+
+### Исправлено
+- **Linux-сборка**: современный PyGObject требует `girepository-2.0` — добавлен
+  `libgirepository-2.0-dev` (glib 2.80+, ubuntu 24.04). Проверено локально.
+- **Публикация больше не зависает из-за macOS**: macOS вынесен в отдельный
+  неблокирующий джоб и сам кладёт файл в релиз; выкладка Windows/Linux от него
+  не зависит. На приватном репозитории надёжно собираются Windows и Linux;
+  macOS прикладывается, когда репозиторий публичный.
+
 ## [1.2.0] — 2026-12-24
 
 Linux-сборка и публичные раннеры.
@@ -92,6 +104,7 @@ Linux-сборка и публичные раннеры.
 - Для работы нужны утилиты libimobiledevice (idevicebackup2 и др.); мост
   Android требует ADB и включённой «Отладки по USB».
 
+[1.2.1]: https://github.com/mr1garik/vault/releases/tag/v1.2.1
 [1.2.0]: https://github.com/mr1garik/vault/releases/tag/v1.2.0
 [1.1.1]: https://github.com/mr1garik/vault/releases/tag/v1.1.1
 [1.1.0]: https://github.com/mr1garik/vault/releases/tag/v1.1.0

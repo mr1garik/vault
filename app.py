@@ -580,6 +580,56 @@ class Api:
                 except Exception:  # noqa: BLE001
                     pass
 
+    # --- импорт фото/видео с компьютера на iPhone -----------------------
+    def import_media(self):
+        """Выбрать папку на компьютере и залить из неё фото/видео в медиатеку iPhone.
+
+        Единственный путь дозаписи на iPhone по USB без джейлбрейка — медиатека
+        (DCIM) через AFC; контакты/календарь так добавить в iOS нельзя.
+        """
+        if not self._dev:
+            self.get_device()
+        if not self._dev:
+            return {"error": "no_iphone"}
+        res = self.window.create_file_dialog(webview.FOLDER_DIALOG)
+        if not res:
+            return {"cancelled": True}
+        folder = res[0] if isinstance(res, (list, tuple)) else res
+        threading.Thread(
+            target=self._import_worker, args=(self._dev.udid, folder), daemon=True,
+        ).start()
+        return {"started": True, "folder": folder}
+
+    def _imp_prog(self, pct, done, total, speed, f):
+        self._js("vaultImpProgress", pct,
+                 {"done": done, "total": total, "speed": speed, "file": f})
+
+    def _import_worker(self, udid, folder):
+        try:
+            self._js("vaultImpStart")
+            files = androidmod.collect_media(folder, want_video=True, want_photo=True)
+            if not files:
+                self._js("vaultImpDone", False, {"error": "no_media"})
+                return
+            need = 0
+            for fp in files:
+                try:
+                    need += os.path.getsize(fp)
+                except OSError:
+                    pass
+            free = appdata.free_space(udid)
+            if free and need and free < need:
+                self._js("vaultImpDone", False,
+                         {"error": "no_space", "need": need, "free": free})
+                return
+            res = appdata.push_media(
+                udid, files, on_log=lambda s: self._js("vaultLog", s),
+                on_progress=self._imp_prog)
+            self._js("vaultImpDone", True,
+                     {"n": res.get("n", 0), "skipped": res.get("skipped", 0)})
+        except Exception as e:  # noqa: BLE001
+            self._js("vaultImpDone", False, {"error": "failed", "msg": str(e)})
+
     def open_folder(self, path):
         """Открыть папку в системном файловом менеджере."""
         if not path or not os.path.exists(path):

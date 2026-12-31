@@ -138,6 +138,10 @@ const I18N = {
     app_uploaded: 'Добавлено в приложение: {n}', app_upload_fail: 'Не удалось добавить файлы',
     ab_title: 'Перенос с Android', ab_sub: 'Фото, видео, файлы и контакты → на iPhone',
     ab_open: 'Открыть', ab_head: 'Перенос с Android на iPhone',
+    imp_title: 'Импорт фото/видео на iPhone', imp_sub: 'С компьютера → в медиатеку iPhone',
+    imp_open: 'Импорт', imp_progress: 'Импорт фото/видео…',
+    imp_done: 'Загружено на iPhone: {n}', imp_none: 'В папке нет фото или видео',
+    imp_no_iphone: 'iPhone не подключён', imp_err: 'Не удалось импортировать',
     ab_searching: 'Ищу Android…', ab_no_dev: 'Android не найден',
     ab_connect_hint: 'Подключите Android кабелем и включите «Отладку по USB».',
     ab_unauth: 'Разрешите отладку на телефоне',
@@ -239,6 +243,10 @@ const I18N = {
     app_uploaded: 'Added to app: {n}', app_upload_fail: 'Could not add files',
     ab_title: 'Transfer from Android', ab_sub: 'Photos, video, files & contacts → to iPhone',
     ab_open: 'Open', ab_head: 'Android → iPhone transfer',
+    imp_title: 'Import photos/videos to iPhone', imp_sub: 'From computer → to iPhone library',
+    imp_open: 'Import', imp_progress: 'Importing photos/videos…',
+    imp_done: 'Uploaded to iPhone: {n}', imp_none: 'No photos or videos in the folder',
+    imp_no_iphone: 'iPhone not connected', imp_err: 'Import failed',
     ab_searching: 'Looking for Android…', ab_no_dev: 'No Android found',
     ab_connect_hint: 'Connect an Android with a cable and enable “USB debugging”.',
     ab_unauth: 'Allow debugging on the phone',
@@ -340,6 +348,10 @@ const I18N = {
     app_uploaded: 'Додано в застосунок: {n}', app_upload_fail: 'Не вдалося додати файли',
     ab_title: 'Перенесення з Android', ab_sub: 'Фото, відео, файли та контакти → на iPhone',
     ab_open: 'Відкрити', ab_head: 'Перенесення Android → iPhone',
+    imp_title: 'Імпорт фото/відео на iPhone', imp_sub: 'З комп’ютера → у медіатеку iPhone',
+    imp_open: 'Імпорт', imp_progress: 'Імпорт фото/відео…',
+    imp_done: 'Завантажено на iPhone: {n}', imp_none: 'У теці немає фото чи відео',
+    imp_no_iphone: 'iPhone не підключено', imp_err: 'Не вдалося імпортувати',
     ab_searching: 'Шукаю Android…', ab_no_dev: 'Android не знайдено',
     ab_connect_hint: 'Підключіть Android кабелем і увімкніть «Налагодження по USB».',
     ab_unauth: 'Дозвольте налагодження на телефоні',
@@ -1855,6 +1867,41 @@ window.vaultAbDone = (ok, summary) => {
   abRender();
 };
 
+/* ===== Импорт фото/видео с компьютера на iPhone ===== */
+async function startImport() {
+  const a = api();
+  if (!a) { toast(t('imp_progress')); return; }   // демо-режим
+  const r = await a.import_media();
+  if (!r || r.cancelled) return;
+  if (r.error === 'no_iphone') { toast(t('imp_no_iphone'), false); return; }
+  if (r.error) { toast(t('imp_err'), false); return; }
+  // прогресс и итог придут через vaultImp* колбэки
+}
+window.vaultImpStart = () => {
+  showProgress(true);
+  _annBucket = -1;
+  $('#progTitle').textContent = t('imp_progress');
+  setProgress(0);
+  $('#progSpeed').textContent = '';
+  $('#progSize').textContent = '';
+  $('#progLeft').textContent = '';
+  $('#progEta').textContent = '';
+  const c = $('#btnCancel'); if (c) c.style.display = 'none';   // у импорта нет отмены
+};
+window.vaultImpProgress = (pct, meta) => {
+  meta = meta || {};
+  setProgress(Math.round(pct || 0), meta.speed, meta.done, meta.total);
+};
+window.vaultImpDone = (ok, summary) => {
+  summary = summary || {};
+  showProgress(false);
+  const c = $('#btnCancel'); if (c) c.style.display = '';
+  if (ok) toast(t('imp_done', { n: summary.n || 0 }), true);
+  else if (summary.error === 'no_media') toast(t('imp_none'), false);
+  else toast(t('imp_err'), false);
+  refresh();
+};
+
 const ICON_INFO = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="flex:none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1" fill="currentColor"/></svg>';
 const CHECK_BIG = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.3 4.3L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICON_TRASH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7m2 0v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7m3 4v6m4-6v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -2213,6 +2260,7 @@ function wire() {
   $('#btnRestore') && ($('#btnRestore').onclick = () => doRestore(STATE.backups[0]));
   $('#btnView') && ($('#btnView').onclick = () => openBrowse(STATE.backups[0]));
   $('#btnAndroid') && ($('#btnAndroid').onclick = openAndroid);
+  $('#btnImport') && ($('#btnImport').onclick = startImport);
   $('#abBack') && ($('#abBack').onclick = closeAndroid);
   $('#abStart') && ($('#abStart').onclick = abStartOrCancel);
   $('#ubGet') && ($('#ubGet').onclick = startUpdateDownload);

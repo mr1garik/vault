@@ -6,7 +6,12 @@
 
 ## [1.2.2] — 2026-12-31
 
-Сборка macOS на Apple Silicon.
+Сборка macOS на Apple Silicon и фирменная иконка приложения.
+
+### Добавлено
+- **Фирменная иконка приложения** встроена в сборку (`--icon`): `.ico` для
+  Windows и `.icns` для macOS (сгенерированы из `assets/brand/vault-icon.png`).
+  Теперь у `.exe`/`.app` иконка Vault в Finder, Dock и на панели задач.
 
 ### Изменено
 - **macOS собирается на раннере `macos-latest` (Apple Silicon)** вместо

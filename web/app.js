@@ -2,6 +2,26 @@
 const $ = (s) => document.querySelector(s);
 const api = () => (window.pywebview && window.pywebview.api) || null;
 
+// Мост pywebview внедряется асинхронно уже ПОСЛЕ загрузки страницы (событие
+// 'pywebviewready'). Нужно дождаться его перед решением «бэкенда нет → демо»,
+// иначе собранное приложение ошибочно уходит в демо-режим (показывает демо-
+// устройство, демо-копии и запасную версию). В браузере (скриншоты) события
+// нет — по истечении timeout честно возвращаем false, и включается демо.
+function whenApiReady(timeout = 5000) {
+  return new Promise((resolve) => {
+    if (window.pywebview && window.pywebview.api) return resolve(true);
+    let done = false;
+    const finish = (ok) => { if (!done) { done = true; resolve(ok); } };
+    window.addEventListener('pywebviewready', () => finish(true), { once: true });
+    const t0 = Date.now();
+    (function poll() {
+      if (window.pywebview && window.pywebview.api) return finish(true);
+      if (Date.now() - t0 >= timeout) return finish(false);
+      setTimeout(poll, 60);
+    })();
+  });
+}
+
 const ICON = {
   calendar: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none"><rect x="4" y="5.5" width="16" height="15" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M4 9.5h16M8 3.5v3M16 3.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   photos: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l4.5-4 3 2.5L16 12l3 3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -1949,7 +1969,7 @@ function pvWire(cat, id) {
 
 /* ===== Проверка обновлений ===== */
 let UPD = null;
-let APP_VER = '1.0.0';
+let APP_VER = '1.2.2';  // запасное значение для демо/браузера; реальная версия приходит из app_version(). Обновлять вместе с __version__.
 function setAboutVer() {
   const el = $('#aboutVer');
   if (el) el.textContent = t('about_ver', { v: APP_VER });
@@ -2415,7 +2435,12 @@ window.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => { if (splash) splash.style.display = 'none'; }, 520);
   }
   const t0 = Date.now();
-  const ready = Promise.resolve(refresh());
+  // Не уходим в демо раньше времени: сперва ждём мост pywebview, затем refresh()
+  // сам решит реал/демо. При явных демо-флагах (скриншоты) ждать не нужно.
+  const demoFlags = p.get('nosplash') === '1' || p.get('state') || p.get('browse')
+    || p.get('update') || p.get('android') || p.get('demo') === '1'
+    || p.get('enc') === '1' || p.get('notools') === '1';
+  const ready = (demoFlags ? Promise.resolve(false) : whenApiReady()).then(() => refresh());
   if (skipSplash) {
     hideSplash(true);
   } else {
@@ -2423,7 +2448,8 @@ window.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => hideSplash(), 2600);  // предохранитель
   }
   // версия в «О программе» + тихая проверка обновлений вскоре после запуска
-  loadVersion();
+  // (после ready — когда мост pywebview уже готов, иначе покажется запасная версия)
+  ready.finally(() => loadVersion());
   ready.finally(() => setTimeout(checkUpdates, 1400));
 
   // демо баннера обновления (для скриншотов)

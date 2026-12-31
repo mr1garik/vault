@@ -94,6 +94,6 @@ python3 -m unittest discover -s tests
 Пуш тега `vX.Y.Z` запускает GitHub Actions (`.github/workflows/release.yml`): сборка под
 macOS, Windows и Linux через **PyInstaller** и публикация релиза с файлами. Не забудь
 обновить `__version__` в `app.py` и `CHANGELOG.md`. Сборки идут на публичных
-GitHub-раннерах (репозиторий публичный); macOS — на Intel-раннере `macos-13` (работает и
-на Apple Silicon через Rosetta). Linux-сборку нужно проверять на реальном Linux
+GitHub-раннерах (репозиторий публичный); macOS — на `macos-latest` (Apple Silicon,
+сборка под arm64 / M1–M4; Intel-раннеры macos-13 дефицитны). Linux-сборку нужно проверять на реальном Linux
 (WebKitGTK + PyInstaller).

@@ -91,10 +91,12 @@ jobs:
 
   # macOS — отдельный НЕблокирующий джоб: собирает .app и сам кладёт zip в релиз.
   # continue-on-error + отсутствие в needs публикации => недоступность раннера не
-  # мешает выложить Windows/Linux.
+  # мешает выложить Windows/Linux. Раннер macos-latest (Apple Silicon) — выдаётся
+  # быстро; сборка получается под arm64 (M1–M4). Intel-раннеры (macos-13)
+  # дефицитны и подолгу висят в очереди, поэтому от них отказались.
   macos:
     name: Build (macOS)
-    runs-on: macos-13
+    runs-on: macos-latest
     timeout-minutes: 30
     if: startsWith(github.ref, 'refs/tags/')
     continue-on-error: true

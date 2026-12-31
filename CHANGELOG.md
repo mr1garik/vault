@@ -21,6 +21,9 @@
 - **Фирменная иконка приложения** встроена в сборку (`--icon`): `.ico` для
   Windows и `.icns` для macOS (сгенерированы из `assets/brand/vault-icon.png`).
   Теперь у `.exe`/`.app` иконка Vault в Finder, Dock и на панели задач.
+- **Экспорт календаря в `.ics`** (iCalendar) рядом с `calendar.csv` — события
+  открываются и импортируются в Google Calendar, Apple Календарь, Outlook.
+  (Начало большой работы «импорт/экспорт с другими программами».)
 
 ### Изменено
 - **macOS собирается на раннере `macos-latest` (Apple Silicon)** вместо

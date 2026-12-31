@@ -63,6 +63,34 @@ def _safe_name(s: str, fallback: str) -> str:
     return s[:80] or fallback
 
 
+def _ics_escape(s) -> str:
+    """Экранирование текста для iCalendar (RFC 5545)."""
+    return (str(s or "").replace("\\", "\\\\").replace(";", "\\;")
+            .replace(",", "\\,").replace("\r", "").replace("\n", "\\n"))
+
+
+def _ics_dt(dt) -> str:
+    """Дата-время события в формате iCalendar (локальное «плавающее» время)."""
+    return dt.strftime("%Y%m%dT%H%M%S") if dt else ""
+
+
+def _build_ics(events) -> str:
+    """Собрать текст iCalendar (.ics) из событий (uid, summary, start_dt, end_dt)."""
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0",
+             "PRODID:-//Vault//iPhone Backup//RU", "CALSCALE:GREGORIAN"]
+    for uid, summary, start, end in events:
+        if not start:
+            continue
+        lines += ["BEGIN:VEVENT", f"UID:{uid}@vault",
+                  f"DTSTAMP:{stamp}", f"DTSTART:{_ics_dt(start)}"]
+        if end:
+            lines.append(f"DTEND:{_ics_dt(end)}")
+        lines += [f"SUMMARY:{_ics_escape(summary)}", "END:VEVENT"]
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(lines) + "\r\n"
+
+
 def _cfabs_to_dt(value) -> datetime.datetime | None:
     try:
         v = float(value)
@@ -716,6 +744,12 @@ class BackupArchive:
                     w.writerow([r["summary"] or "",
                                 s.strftime("%d.%m.%Y %H:%M") if s else "",
                                 e.strftime("%d.%m.%Y %H:%M") if e else ""])
+            # iCalendar (.ics) — открывается в Google/Apple Calendar, Outlook
+            with open(os.path.join(dest, "calendar.ics"), "w", encoding="utf-8") as f:
+                f.write(_build_ics(
+                    (r["ROWID"], r["summary"] or "",
+                     _cfabs_to_dt(r["start_date"]), _cfabs_to_dt(r["end_date"]))
+                    for r in sel))
             return len(sel)
         except Exception:
             return 0

@@ -1,0 +1,38 @@
+# Сборка macOS-версии Vault на Codemagic — https://codemagic.io
+#
+# Как запустить (один раз подключить репозиторий):
+#   1. Зайти на https://codemagic.io через GitHub.
+#   2. Add application → выбрать репозиторий mr1garik/vault → тип "Other".
+#   3. Codemagic сам подхватит этот codemagic.yaml.
+#   4. Start new build → workflow "Vault macOS" → Start.
+#   5. Готовый Vault-macOS.zip (и Vault.app) появятся в разделе Artifacts у сборки.
+#
+# Сборка идёт на Apple Silicon (mac_mini_m2) — приложение под arm64 (M1–M4).
+
+workflows:
+  vault-macos:
+    name: Vault macOS
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    scripts:
+      - name: Python и зависимости
+        script: |
+          set -euo pipefail
+          python3 --version
+          python3 -m pip install --upgrade pip
+          python3 -m pip install \
+            pyinstaller pywebview pystray pillow pymobiledevice3 iOSbackup
+      - name: Сборка .app (PyInstaller)
+        script: |
+          set -euo pipefail
+          python3 -m PyInstaller --noconfirm --clean --windowed --name Vault \
+            --icon assets/brand/vault.icns \
+            --add-data "web:web" \
+            --collect-all webview \
+            --collect-all pymobiledevice3 \
+            --collect-all iOSbackup \
+            app.py
+          cd dist && ditto -c -k --sequesterRsrc --keepParent Vault.app Vault-macOS.zip
+          echo "Собрано:" && ls -lh Vault-macOS.zip
+    artifacts:
+      - dist/Vault-macOS.zip

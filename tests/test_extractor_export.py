@@ -71,5 +71,37 @@ class BuildIcsTest(unittest.TestCase):
             self.assertNotIn("\n", line)
 
 
+class MessagesHtmlTest(unittest.TestCase):
+    def _html(self):
+        return extractor._build_messages_html("Чат с <Аней>", [
+            ("31.12.2026 10:00", "Аня", "Привет & как дела?", False),
+            ("31.12.2026 10:01", "Я", "Норм\nвторая строка", True),
+        ])
+
+    def test_structure_and_escape(self):
+        h = self._html()
+        self.assertTrue(h.startswith("<!DOCTYPE html>"))
+        self.assertIn("<title>Чат с &lt;Аней&gt;</title>", h)   # экранирование title
+        self.assertIn("Привет &amp; как дела?", h)             # экранирование &
+        self.assertIn("<br>", h)                               # перенос строки → <br>
+        self.assertNotIn("<Аней>", h)                          # сырых тегов нет
+
+    def test_me_class(self):
+        h = self._html()
+        self.assertEqual(h.count("class='m me'"), 1)   # одно моё сообщение
+        self.assertEqual(h.count("class='m'"), 1)      # одно входящее
+
+
+class UniqPathTest(unittest.TestCase):
+    def test_unique(self):
+        import tempfile
+        d = tempfile.mkdtemp()
+        p1 = extractor._uniq_path(d, "chat", ".txt")
+        open(p1, "w").close()
+        p2 = extractor._uniq_path(d, "chat", ".txt")
+        self.assertNotEqual(p1, p2)
+        self.assertTrue(p2.endswith("chat_1.txt"))
+
+
 if __name__ == "__main__":
     unittest.main()

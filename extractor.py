@@ -22,6 +22,7 @@ from __future__ import annotations
 import os
 import csv
 import gzip
+import html
 import shutil
 import sqlite3
 import tempfile
@@ -72,6 +73,40 @@ def _ics_escape(s) -> str:
 def _ics_dt(dt) -> str:
     """Дата-время события в формате iCalendar (локальное «плавающее» время)."""
     return dt.strftime("%Y%m%dT%H%M%S") if dt else ""
+
+
+def _uniq_path(dest, base, ext) -> str:
+    """Неконфликтующий путь dest/base+ext (добавляет _1, _2, … при совпадении)."""
+    path = os.path.join(dest, base + ext)
+    n = 1
+    while os.path.exists(path):
+        path = os.path.join(dest, f"{base}_{n}{ext}")
+        n += 1
+    return path
+
+
+def _build_messages_html(title, rows) -> str:
+    """HTML-переписка (открывается в любом браузере). rows: (ts, who, text, is_me)."""
+    esc = html.escape
+    parts = [
+        "<!DOCTYPE html><html lang='ru'><head><meta charset='utf-8'>",
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>",
+        f"<title>{esc(title)}</title>",
+        "<style>body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;"
+        "max-width:720px;margin:24px auto;padding:0 16px;background:#fff;color:#111}"
+        "h1{font-size:18px}.row{overflow:hidden;margin:6px 0}"
+        ".m{padding:8px 12px;border-radius:14px;background:#ececef;max-width:80%;float:left}"
+        ".me{background:#0a84ff;color:#fff;float:right}"
+        ".t{font-size:11px;color:#8a8a8f;margin-bottom:2px}.me .t{color:#dfeeff}</style>",
+        "</head><body>", f"<h1>{esc(title)}</h1>",
+    ]
+    for ts, who, text, is_me in rows:
+        cls = "m me" if is_me else "m"
+        body = esc(text).replace("\n", "<br>")
+        parts.append(f"<div class='row'><div class='{cls}'>"
+                     f"<div class='t'>{esc(ts)} · {esc(who)}</div>{body}</div></div>")
+    parts.append("</body></html>")
+    return "\n".join(parts)
 
 
 def _build_ics(events) -> str:
@@ -807,6 +842,7 @@ class BackupArchive:
             return 0
         cids = {int(i[1:]) for i in ids if i[1:].isdigit()}
         count = 0
+        csv_rows = []   # накапливаем для общего messages.csv
         try:
             chats = db.execute(
                 "SELECT ROWID, chat_identifier, display_name FROM chat"
@@ -821,19 +857,31 @@ class BackupArchive:
                     "WHERE cmj.chat_id = ? ORDER BY m.date", (ch["ROWID"],)
                 ).fetchall()
                 title = ch["display_name"] or ch["chat_identifier"] or str(ch["ROWID"])
-                path = os.path.join(dest, _safe_name(title, "chat") + ".txt")
-                n = 1
-                while os.path.exists(path):
-                    path = os.path.join(dest, _safe_name(title, "chat") + f"_{n}.txt")
-                    n += 1
-                with open(path, "w", encoding="utf-8") as f:
+                rows = []
+                for m in msgs:
+                    dt = _cfabs_to_dt(m["date"])
+                    who = "Я" if m["is_from_me"] else (m["handle"] or title)
+                    ts = dt.strftime("%d.%m.%Y %H:%M") if dt else ""
+                    text = (m["text"] or "").strip()
+                    rows.append((ts, who, text, bool(m["is_from_me"])))
+                    csv_rows.append((title, ts, who, text))
+                base = _safe_name(title, "chat")
+                # .txt — простой текст
+                with open(_uniq_path(dest, base, ".txt"), "w", encoding="utf-8") as f:
                     f.write(f"Переписка: {title}\n\n")
-                    for m in msgs:
-                        dt = _cfabs_to_dt(m["date"])
-                        who = "Я" if m["is_from_me"] else (m["handle"] or title)
-                        ts = dt.strftime("%d.%m.%Y %H:%M") if dt else ""
-                        f.write(f"[{ts}] {who}: {(m['text'] or '').strip()}\n")
+                    for ts, who, text, _im in rows:
+                        f.write(f"[{ts}] {who}: {text}\n")
+                # .html — читаемая переписка (любой браузер)
+                with open(_uniq_path(dest, base, ".html"), "w", encoding="utf-8") as f:
+                    f.write(_build_messages_html(title, rows))
                 count += 1
+            # общий messages.csv — для таблиц и импорта в другие программы
+            if csv_rows:
+                with open(os.path.join(dest, "messages.csv"), "w", newline="",
+                          encoding="utf-8-sig") as f:
+                    w = csv.writer(f)
+                    w.writerow(["Чат", "Дата", "Отправитель", "Текст"])
+                    w.writerows(csv_rows)
             return count
         except Exception:
             return count

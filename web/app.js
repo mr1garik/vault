@@ -1969,7 +1969,7 @@ function pvWire(cat, id) {
 
 /* ===== Проверка обновлений ===== */
 let UPD = null;
-let APP_VER = '1.2.2';  // запасное значение для демо/браузера; реальная версия приходит из app_version(). Обновлять вместе с __version__.
+let APP_VER = '1.2.3';  // запасное значение для демо/браузера; реальная версия приходит из app_version(). Обновлять вместе с __version__.
 function setAboutVer() {
   const el = $('#aboutVer');
   if (el) el.textContent = t('about_ver', { v: APP_VER });

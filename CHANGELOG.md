@@ -4,7 +4,7 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 проект придерживается [семантического версионирования](https://semver.org/lang/ru/).
 
-## [1.2.2] — 2026-12-31
+## [1.2.3] — 2026-12-31
 
 Сборка macOS на Apple Silicon, фирменная иконка и починка демо-режима.
 
@@ -127,7 +127,7 @@ Linux-сборка и публичные раннеры.
 - Для работы нужны утилиты libimobiledevice (idevicebackup2 и др.); мост
   Android требует ADB и включённой «Отладки по USB».
 
-[1.2.2]: https://github.com/mr1garik/vault/releases/tag/v1.2.2
+[1.2.3]: https://github.com/mr1garik/vault/releases/tag/v1.2.3
 [1.2.1]: https://github.com/mr1garik/vault/releases/tag/v1.2.1
 [1.2.0]: https://github.com/mr1garik/vault/releases/tag/v1.2.0
 [1.1.1]: https://github.com/mr1garik/vault/releases/tag/v1.1.1

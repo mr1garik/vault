@@ -99,7 +99,9 @@ jobs:
     name: Build (macOS)
     runs-on: macos-latest
     timeout-minutes: 30
-    if: startsWith(github.ref, 'refs/tags/')
+    # Собирается и по тегу (релиз), и по ручному запуску (workflow_dispatch) —
+    # ручной запуск кладёт .app как артефакт, без тега и релиза.
+    if: ${{ startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
     continue-on-error: true
     permissions:
       contents: write
@@ -126,7 +128,15 @@ jobs:
             app.py
           cd dist && ditto -c -k --sequesterRsrc --keepParent Vault.app Vault-macOS.zip
 
+      # Артефакт — чтобы .app качался со страницы сборки и при ручном запуске (без релиза).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vault-macOS
+          path: dist/Vault-macOS.zip
+          if-no-files-found: error
+
       - name: Publish macOS to Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: dist/Vault-macOS.zip

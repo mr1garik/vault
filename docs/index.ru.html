@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vault — полный бэкап iPhone на ваш компьютер</title>
+<meta name="description" content="Кроссплатформенная программа для полного резервного копирования и восстановления iPhone по USB, с просмотром и выборочным извлечением данных и переносом с Android. Без джейлбрейка.">
+<link rel="icon" type="image/png" href="img/icon.png">
+<style>
+  :root{
+    --bg:#eceef1; --card:#fff; --text:#0b0b0c; --muted:#5a5a62; --faint:#8e8e93;
+    --line:rgba(60,60,67,.12); --accent:#0a84ff; --green:#30d158; --violet:#7c5cff;
+    --radius:18px; --shadow:0 10px 40px rgba(20,24,40,.10);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#0c0d11; --card:#171a1e; --text:#f5f5f7; --muted:#a1a1a8;
+      --faint:#6e6e77; --line:rgba(255,255,255,.10); --shadow:0 10px 40px rgba(0,0,0,.5); }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+
+  header{position:sticky;top:0;z-index:10;backdrop-filter:blur(14px);
+    background:color-mix(in srgb,var(--bg) 80%,transparent);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;gap:12px;height:62px}
+  .nav .logo{display:flex;align-items:center;gap:11px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+  .nav .logo img{width:30px;height:30px;border-radius:8px}
+  .nav .sp{flex:1}
+  .nav a.ghbtn{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;
+    padding:8px 15px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+
+  .hero{text-align:center;padding:66px 0 30px}
+  .badge{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--muted);
+    background:var(--card);border:1px solid var(--line);padding:6px 14px;border-radius:999px;margin-bottom:22px}
+  .badge .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+  h1{font-size:clamp(32px,5.4vw,54px);line-height:1.06;letter-spacing:-.03em;font-weight:830}
+  h1 .grad{background:linear-gradient(120deg,var(--accent),var(--violet));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{max-width:620px;margin:20px auto 0;font-size:18px;color:var(--muted)}
+
+  .dl{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:30px 0 10px}
+  .btn{display:inline-flex;align-items:center;gap:10px;font-weight:650;font-size:15.5px;
+    padding:14px 24px;border-radius:14px;border:1px solid transparent;transition:.16s}
+  .btn.primary{background:var(--accent);color:#fff;box-shadow:0 8px 22px rgba(10,132,255,.32)}
+  .btn.primary:hover{transform:translateY(-2px)}
+  .btn.ghost{background:var(--card);border-color:var(--line);color:var(--text)}
+  .btn.ghost:hover{border-color:var(--accent);color:var(--accent)}
+  .dl-note{font-size:13px;color:var(--faint);margin-top:6px}
+
+  .shot{margin:46px auto 0;max-width:460px}
+  .shot img{width:100%;border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+
+  section{padding:56px 0}
+  .sec-title{text-align:center;font-size:clamp(24px,3.2vw,34px);font-weight:800;letter-spacing:-.02em}
+  .sec-lead{text-align:center;color:var(--muted);max-width:560px;margin:12px auto 0;font-size:16px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:38px}
+  .feat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .feat .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    margin-bottom:14px;color:var(--accent);background:rgba(10,132,255,.12)}
+  .feat.green .ic{color:var(--green);background:rgba(48,209,88,.14)}
+  .feat.violet .ic{color:var(--violet);background:rgba(124,92,255,.14)}
+  .feat h3{font-size:16.5px;font-weight:700;letter-spacing:-.01em}
+  .feat p{font-size:14px;color:var(--muted);margin-top:7px}
+
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:38px}
+  .shots figure{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;box-shadow:var(--shadow)}
+  .shots img{width:100%;display:block;border-bottom:1px solid var(--line)}
+  .shots figcaption{padding:12px 16px;font-size:13.5px;color:var(--muted)}
+
+  .req{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px;margin-top:30px}
+  .req h3{font-size:17px;font-weight:700;margin-bottom:12px}
+  .req ul{list-style:none;display:flex;flex-direction:column;gap:11px}
+  .req li{display:flex;gap:11px;font-size:14.5px;color:var(--muted)}
+  .req li b{color:var(--text)}
+  .req code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;
+    background:var(--bg);padding:2px 7px;border-radius:6px}
+  .note{display:flex;gap:11px;align-items:flex-start;margin-top:18px;padding:14px 16px;border-radius:12px;
+    background:rgba(255,149,0,.10);font-size:13.5px;color:var(--muted);line-height:1.5}
+  .note b{color:var(--text)}
+
+  footer{border-top:1px solid var(--line);padding:30px 0;color:var(--faint);font-size:13.5px;
+    display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  footer .sp{flex:1}
+  svg{display:block}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="#top"><img src="img/icon.png" alt="Vault">Vault</a>
+    <span class="sp"></span>
+    <a class="ghbtn" href="index.html">EN</a>
+    <a class="ghbtn" id="navGh" href="#">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48l-.01-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.26-.45-1.28.1-2.66 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.66.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85l-.01 2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+      GitHub
+    </a>
+  </div>
+</header>
+
+<a id="top"></a>
+<div class="wrap">
+
+  <section class="hero">
+    <div class="badge"><span class="dot"></span>Открытый код · без джейлбрейка · macOS и Windows</div>
+    <h1>Полный бэкап <span class="grad">iPhone</span><br>на ваш компьютер</h1>
+    <p class="sub">Копируйте, восстанавливайте и просматривайте данные iPhone по USB — как в iTunes,
+      только удобнее. Выборочное извлечение фото и контактов, пароли, данные приложений и даже
+      перенос с Android.</p>
+    <div class="dl">
+      <a class="btn primary" id="dlMac" href="#">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M16.3 12.9c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-2.9.9-3.7 2.3-1.6 2.7-.4 6.8 1.1 9 .7 1.1 1.6 2.3 2.8 2.2 1.1 0 1.5-.7 2.9-.7 1.3 0 1.7.7 2.9.7 1.2 0 2-1.1 2.7-2.1.8-1.2 1.2-2.4 1.2-2.4-.1 0-2.3-.9-2.3-3.5ZM14 6.3c.6-.8 1-1.8.9-2.9-.9 0-2 .6-2.6 1.3-.6.7-1.1 1.7-.9 2.7 1 .1 2-.4 2.6-1.1Z"/></svg>
+        Скачать для macOS
+      </a>
+      <a class="btn primary" id="dlWin" href="#">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm0 13 7.5 1v-7H3v6ZM11.5 4.2 21 3v8.5h-9.5V4.2Zm0 8.3H21V21l-9.5-1.3v-7.2Z"/></svg>
+        Скачать для Windows
+      </a>
+      <a class="btn primary" id="dlLinux" href="#">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-1.7 0-3 1.5-3 3.4 0 1 .2 1.7.2 2.4 0 .8-.6 1.4-1.3 2.4C7 11.6 6 13 6 15.2c0 .5.1 1 .3 1.4-.3.3-.5.7-.5 1.2 0 .6.4 1 .4 1.4 0 .5-.6.9-.6 1.5 0 .8 1 1.1 2.4 1.3 1 .1 1.8.5 2.6.5s1.3-.3 2-.3c.7 0 1.4.3 2.3.3 1.6 0 2.8-.4 2.8-1.4 0-.5-.4-.9-.4-1.4 0-.4.5-.8.5-1.5 0-.4-.2-.8-.5-1.1.2-.5.4-1 .4-1.6 0-2.1-1.1-3.5-2.1-4.8-.7-.9-1.3-1.5-1.3-2.4 0-.7.2-1.4.2-2.4C15 3.5 13.7 2 12 2Zm-1.3 3.1c.4 0 .7.4.7.9s-.3.9-.7.9-.7-.4-.7-.9.3-.9.7-.9Zm2.6 0c.4 0 .7.4.7.9s-.3.9-.7.9-.7-.4-.7-.9.3-.9.7-.9Z"/></svg>
+        Скачать для Linux
+      </a>
+      <a class="btn ghost" id="dlAll" href="#">Все релизы</a>
+    </div>
+    <div class="dl-note">Бесплатно и с открытым кодом. Нужны утилиты libimobiledevice — см. ниже.</div>
+    <div class="shot"><img src="img/main.png" alt="Главный экран Vault"></div>
+  </section>
+
+  <section>
+    <h2 class="sec-title">Всё в одном окне</h2>
+    <p class="sec-lead">Нативное окно и аккуратный интерфейс в стиле iOS — на трёх языках,
+      в светлой и тёмной теме.</p>
+    <div class="grid">
+      <div class="feat"><div class="ic">💾</div><h3>Полный бэкап</h3><p>Копия всего iPhone на компьютер в формате iTunes/Finder. Датированные версии с историей.</p></div>
+      <div class="feat"><div class="ic">↺</div><h3>Восстановление</h3><p>Верните устройство из любой сохранённой копии. Для зашифрованных — по паролю.</p></div>
+      <div class="feat violet"><div class="ic">🔒</div><h3>Шифрование</h3><p>Пароли, Health и история Safari попадают в копию только при включённом шифровании.</p></div>
+      <div class="feat"><div class="ic">🔍</div><h3>Просмотр и извлечение</h3><p>Фото, контакты, заметки, события, сообщения, голосовые — выборочно и в удобных форматах.</p></div>
+      <div class="feat violet"><div class="ic">🔑</div><h3>Пароли</h3><p>Просмотр связки ключей из зашифрованной копии и экспорт в CSV.</p></div>
+      <div class="feat green"><div class="ic">📱</div><h3>Данные приложений</h3><p>Доступ к контейнерам приложений вживую по USB — без полного бэкапа.</p></div>
+      <div class="feat green"><div class="ic">🤖</div><h3>Мост Android → iPhone</h3><p>Фото и видео прямо в медиатеку iPhone, файлы и контакты — на компьютер. С живым прогрессом.</p></div>
+      <div class="feat"><div class="ic">⏱</div><h3>Прогресс и трей</h3><p>Скорость, объём и оставшееся время. Значок в трее, авто-продолжение при обрыве связи.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec-title">Как это выглядит</h2>
+    <div class="shots">
+      <figure><img src="img/bridge.png" alt="Перенос с Android"><figcaption>Мост Android → iPhone: выбор данных</figcaption></figure>
+      <figure><img src="img/browse.png" alt="Просмотр копии"><figcaption>Просмотр копии и извлечение фото</figcaption></figure>
+      <figure><img src="img/main-dark.png" alt="Тёмная тема"><figcaption>Тёмная тема</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec-title">Что нужно для работы</h2>
+    <div class="req">
+      <h3>Зависимости</h3>
+      <ul>
+        <li><span>•</span><span><b>libimobiledevice</b> — утилиты связи с iPhone (<code>idevicebackup2</code> и др.). На macOS: <code>brew install libimobiledevice</code>. На Windows — бинарники в комплекте или в PATH.</span></li>
+        <li><span>•</span><span><b>Для моста Android</b> — <b>ADB</b> (Android Platform Tools) и включённая на телефоне «Отладка по USB».</span></li>
+        <li><span>•</span><span><b>Опционально</b> — pymobiledevice3 (данные приложений) и iOSbackup (пароли). В собранной версии уже внутри.</span></li>
+      </ul>
+      <div class="note"><span>⚠️</span><span><b>SMS, iMessage и переписки приложений</b> перенести с Android нельзя — это умеет только официальное «Move to iOS» на новом (сброшенном) iPhone. Это ограничение Apple, а не программы.</span></div>
+    </div>
+  </section>
+
+</div>
+
+<footer class="wrap">
+  <span>Vault · MIT License</span>
+  <span class="sp"></span>
+  <a id="footGh" href="#">GitHub</a>
+  <a href="#top">Наверх ↑</a>
+</footer>
+
+<script>
+  // Единственное место, где задаётся репозиторий — ссылки формируются отсюда.
+  var REPO = 'mr1garik/vault';
+  var base = 'https://github.com/' + REPO;
+  var latest = base + '/releases/latest';
+  function set(id, href){ var el = document.getElementById(id); if (el) el.href = href; }
+  set('navGh', base); set('footGh', base);
+  set('dlMac', latest); set('dlWin', latest); set('dlLinux', latest); set('dlAll', base + '/releases');
+</script>
+</body>
+</html>

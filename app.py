@@ -608,27 +608,91 @@ class Api:
         try:
             self._js("vaultImpStart")
             files = androidmod.collect_media(folder, want_video=True, want_photo=True)
-            if not files:
-                self._js("vaultImpDone", False, {"error": "no_media"})
-                return
-            need = 0
-            for fp in files:
-                try:
-                    need += os.path.getsize(fp)
-                except OSError:
-                    pass
-            free = appdata.free_space(udid)
-            if free and need and free < need:
-                self._js("vaultImpDone", False,
-                         {"error": "no_space", "need": need, "free": free})
-                return
-            res = appdata.push_media(
-                udid, files, on_log=lambda s: self._js("vaultLog", s),
-                on_progress=self._imp_prog)
-            self._js("vaultImpDone", True,
-                     {"n": res.get("n", 0), "skipped": res.get("skipped", 0)})
+            self._push_media_files(udid, files)
         except Exception as e:  # noqa: BLE001
             self._js("vaultImpDone", False, {"error": "failed", "msg": str(e)})
+
+    def _push_media_files(self, udid, files):
+        """Проверка свободного места + заливка медиа на iPhone + итог (vaultImp*)."""
+        if not files:
+            self._js("vaultImpDone", False, {"error": "no_media"})
+            return
+        need = 0
+        for fp in files:
+            try:
+                need += os.path.getsize(fp)
+            except OSError:
+                pass
+        free = appdata.free_space(udid)
+        if free and need and free < need:
+            self._js("vaultImpDone", False,
+                     {"error": "no_space", "need": need, "free": free})
+            return
+        res = appdata.push_media(
+            udid, files, on_log=lambda s: self._js("vaultLog", s),
+            on_progress=self._imp_prog)
+        self._js("vaultImpDone", True,
+                 {"n": res.get("n", 0), "skipped": res.get("skipped", 0)})
+
+    # --- перенос фото/видео с другого iPhone (через копию) --------------
+    def transfer_media(self):
+        """Выборочный перенос iPhone→iPhone: фото/видео из копии старого iPhone
+        заливаются на подключённый (новый). Ничего не стирает."""
+        if not self._dev:
+            self.get_device()
+        if not self._dev:
+            return {"error": "no_iphone"}
+        res = self.window.create_file_dialog(webview.FOLDER_DIALOG)
+        if not res:
+            return {"cancelled": True}
+        folder = res[0] if isinstance(res, (list, tuple)) else res
+        arch_dir = self._resolve_archive_dir(folder)
+        if not arch_dir:
+            return {"error": "no_backup"}
+        threading.Thread(target=self._transfer_worker,
+                         args=(self._dev.udid, arch_dir), daemon=True).start()
+        return {"started": True}
+
+    @staticmethod
+    def _resolve_archive_dir(folder):
+        """Папка копии с Manifest.db: сама выбранная либо её единственная
+        подпапка-копия (каталоги <udid>)."""
+        if not folder or not os.path.isdir(folder):
+            return None
+        if os.path.exists(os.path.join(folder, "Manifest.db")):
+            return folder
+        subs = []
+        try:
+            for name in sorted(os.listdir(folder)):
+                d = os.path.join(folder, name)
+                if os.path.isdir(d) and os.path.exists(os.path.join(d, "Manifest.db")):
+                    subs.append(d)
+        except OSError:
+            return None
+        return subs[0] if len(subs) == 1 else None
+
+    def _transfer_worker(self, udid, arch_dir):
+        staging = None
+        try:
+            self._js("vaultImpStart")
+            staging = tempfile.mkdtemp(prefix="vault_transfer_")
+            arch = extractor.BackupArchive(arch_dir)
+            try:
+                ids = [it["id"] for it in arch.list_photos()]
+                if not ids:
+                    self._js("vaultImpDone", False, {"error": "no_media"})
+                    return
+                arch.extract_selected("photos", ids, staging)
+            except extractor.BackupEncryptedError:
+                self._js("vaultImpDone", False, {"error": "encrypted"})
+                return
+            files = androidmod.collect_media(staging, want_video=True, want_photo=True)
+            self._push_media_files(udid, files)
+        except Exception as e:  # noqa: BLE001
+            self._js("vaultImpDone", False, {"error": "failed", "msg": str(e)})
+        finally:
+            if staging:
+                shutil.rmtree(staging, ignore_errors=True)
 
     def open_folder(self, path):
         """Открыть папку в системном файловом менеджере."""
